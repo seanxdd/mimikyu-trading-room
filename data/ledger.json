@@ -1,0 +1,428 @@
+{
+  "version": 2,
+  "initialCapitalTWD": 1000000,
+  "cashTWD": 1000000,
+  "currentDate": "2026-12-15",
+  "currentSession": "tw",
+  "settlementCount": 0,
+  "feeConfig": {
+    "twBrokerDiscount": 0.28,
+    "twMinFeeBoardLot": 20,
+    "twMinFeeOddLot": 1,
+    "twMarginRateAnnual": 0.0625,
+    "twShortBorrowRate": 0.0008,
+    "txfFeePerContract": 50,
+    "mxfFeePerContract": 25,
+    "txoFeePerContract": 20,
+    "usSubBrokerRate": 0.0018,
+    "usSubBrokerMinUSD": 15,
+    "usSecTafRate": 0.0000278
+  },
+  "macro": {
+    "taiex": 36218,
+    "taiexChangePct": -2.39,
+    "usdTwd": 33.12,
+    "us10yYield": 4.38,
+    "vix": 24.6,
+    "twFearGreed": 9.05,
+    "putCallRatio": 86.4,
+    "foreignNetBillion": -38.6,
+    "trustNetBillion": 6.4,
+    "dealerNetBillion": -11.2,
+    "txfForeignOI": -41200,
+    "dataSource": "2026-12-15 真實收盤行情基準"
+  },
+  "quotes": [
+    {
+      "symbol": "2330",
+      "yahooSymbol": "2330.TW",
+      "name": "台積電",
+      "session": "tw",
+      "category": "權值股",
+      "allowedTypes": [
+        "tw_stock",
+        "tw_margin",
+        "tw_short",
+        "tw_daytrade"
+      ],
+      "defaultType": "tw_stock",
+      "currency": "TWD",
+      "price": 2050,
+      "prevClose": 2095,
+      "lotSize": 100,
+      "rsi": 38.4,
+      "ma20": 2145,
+      "institutionalNetM": -14250
+    },
+    {
+      "symbol": "0050",
+      "yahooSymbol": "0050.TW",
+      "name": "元大台灣50",
+      "session": "tw",
+      "category": "市值ETF",
+      "allowedTypes": [
+        "tw_etf",
+        "tw_margin",
+        "tw_daytrade"
+      ],
+      "defaultType": "tw_etf",
+      "currency": "TWD",
+      "price": 84.8,
+      "prevClose": 87.05,
+      "lotSize": 1000,
+      "rsi": 36.2,
+      "ma20": 89.2,
+      "institutionalNetM": -4820
+    },
+    {
+      "symbol": "00631L",
+      "yahooSymbol": "00631L.TW",
+      "name": "元大台灣50正2",
+      "session": "tw",
+      "category": "槓桿ETF",
+      "allowedTypes": [
+        "tw_etf",
+        "tw_daytrade"
+      ],
+      "defaultType": "tw_etf",
+      "currency": "TWD",
+      "price": 295,
+      "prevClose": 311.5,
+      "lotSize": 500,
+      "rsi": 31.8,
+      "ma20": 328,
+      "institutionalNetM": -1260
+    },
+    {
+      "symbol": "00919",
+      "yahooSymbol": "00919.TW",
+      "name": "群益台灣精選高息",
+      "session": "tw",
+      "category": "高息ETF",
+      "allowedTypes": [
+        "tw_etf"
+      ],
+      "defaultType": "tw_etf",
+      "currency": "TWD",
+      "price": 26.4,
+      "prevClose": 26.55,
+      "lotSize": 1000,
+      "rsi": 47.5,
+      "ma20": 26.7,
+      "institutionalNetM": 840
+    },
+    {
+      "symbol": "2454",
+      "yahooSymbol": "2454.TW",
+      "name": "聯發科",
+      "session": "tw",
+      "category": "IC設計",
+      "allowedTypes": [
+        "tw_stock",
+        "tw_margin",
+        "tw_short",
+        "tw_daytrade"
+      ],
+      "defaultType": "tw_stock",
+      "currency": "TWD",
+      "price": 3450,
+      "prevClose": 3485,
+      "lotSize": 50,
+      "rsi": 44.1,
+      "ma20": 3520,
+      "institutionalNetM": -1950
+    },
+    {
+      "symbol": "2317",
+      "yahooSymbol": "2317.TW",
+      "name": "鴻海",
+      "session": "tw",
+      "category": "AI伺服器",
+      "allowedTypes": [
+        "tw_stock",
+        "tw_margin",
+        "tw_short",
+        "tw_daytrade"
+      ],
+      "defaultType": "tw_stock",
+      "currency": "TWD",
+      "price": 209,
+      "prevClose": 206,
+      "lotSize": 1000,
+      "rsi": 54.6,
+      "ma20": 204.5,
+      "institutionalNetM": 3120
+    },
+    {
+      "symbol": "2308",
+      "yahooSymbol": "2308.TW",
+      "name": "台達電",
+      "session": "tw",
+      "category": "電源散熱",
+      "allowedTypes": [
+        "tw_stock",
+        "tw_margin",
+        "tw_short",
+        "tw_daytrade"
+      ],
+      "defaultType": "tw_stock",
+      "currency": "TWD",
+      "price": 940,
+      "prevClose": 955,
+      "lotSize": 200,
+      "rsi": 42,
+      "ma20": 968,
+      "institutionalNetM": -680
+    },
+    {
+      "symbol": "042330",
+      "yahooSymbol": null,
+      "name": "台積電元大66購01",
+      "session": "tw",
+      "category": "認購權證",
+      "allowedTypes": [
+        "tw_warrant"
+      ],
+      "defaultType": "tw_warrant",
+      "currency": "TWD",
+      "price": 2.45,
+      "prevClose": 2.78,
+      "lotSize": 10000,
+      "rsi": 34,
+      "ma20": 2.95,
+      "underlying": "2330",
+      "effectiveLeverage": 5.2,
+      "institutionalNetM": 120
+    },
+    {
+      "symbol": "04233P",
+      "yahooSymbol": null,
+      "name": "台積電凱基66售02",
+      "session": "tw",
+      "category": "認售權證",
+      "allowedTypes": [
+        "tw_warrant"
+      ],
+      "defaultType": "tw_warrant",
+      "currency": "TWD",
+      "price": 1.85,
+      "prevClose": 1.62,
+      "lotSize": 10000,
+      "rsi": 66.5,
+      "ma20": 1.54,
+      "underlying": "2330",
+      "effectiveLeverage": -4.8,
+      "institutionalNetM": 210
+    },
+    {
+      "symbol": "MXF",
+      "yahooSymbol": "^TWII",
+      "name": "小台指期貨夜盤",
+      "session": "night",
+      "category": "台指期貨",
+      "allowedTypes": [
+        "tw_mxf"
+      ],
+      "defaultType": "tw_mxf",
+      "currency": "PTS",
+      "price": 36150,
+      "prevClose": 37028,
+      "lotSize": 1,
+      "rsi": 35.5,
+      "ma20": 38120,
+      "pointValueTWD": 50,
+      "institutionalNetM": -8400
+    },
+    {
+      "symbol": "TXF",
+      "yahooSymbol": "^TWII",
+      "name": "大台指期貨夜盤",
+      "session": "night",
+      "category": "台指期貨",
+      "allowedTypes": [
+        "tw_txf"
+      ],
+      "defaultType": "tw_txf",
+      "currency": "PTS",
+      "price": 36150,
+      "prevClose": 37028,
+      "lotSize": 1,
+      "rsi": 35.5,
+      "ma20": 38120,
+      "pointValueTWD": 200,
+      "institutionalNetM": -8400
+    },
+    {
+      "symbol": "TXO-C36500",
+      "yahooSymbol": null,
+      "name": "台指選 36500 Call",
+      "session": "night",
+      "category": "台指選擇權",
+      "allowedTypes": [
+        "tw_txo"
+      ],
+      "defaultType": "tw_txo",
+      "currency": "PTS",
+      "price": 285,
+      "prevClose": 410,
+      "lotSize": 1,
+      "rsi": 30.2,
+      "ma20": 390,
+      "pointValueTWD": 50,
+      "institutionalNetM": -950
+    },
+    {
+      "symbol": "TXO-P35800",
+      "yahooSymbol": null,
+      "name": "台指選 35800 Put",
+      "session": "night",
+      "category": "台指選擇權",
+      "allowedTypes": [
+        "tw_txo"
+      ],
+      "defaultType": "tw_txo",
+      "currency": "PTS",
+      "price": 260,
+      "prevClose": 185,
+      "lotSize": 1,
+      "rsi": 68.4,
+      "ma20": 195,
+      "pointValueTWD": 50,
+      "institutionalNetM": 1450
+    },
+    {
+      "symbol": "NVDA",
+      "yahooSymbol": "NVDA",
+      "name": "NVIDIA 輝達",
+      "session": "night",
+      "category": "複委託美股",
+      "allowedTypes": [
+        "us_stock"
+      ],
+      "defaultType": "us_stock",
+      "currency": "USD",
+      "price": 130.87,
+      "prevClose": 138.75,
+      "lotSize": 10,
+      "rsi": 33.8,
+      "ma20": 144.2,
+      "institutionalNetM": -5200
+    },
+    {
+      "symbol": "AAPL",
+      "yahooSymbol": "AAPL",
+      "name": "Apple 蘋果",
+      "session": "night",
+      "category": "複委託美股",
+      "allowedTypes": [
+        "us_stock"
+      ],
+      "defaultType": "us_stock",
+      "currency": "USD",
+      "price": 332.98,
+      "prevClose": 338.65,
+      "lotSize": 5,
+      "rsi": 45.2,
+      "ma20": 342.5,
+      "institutionalNetM": 1180
+    },
+    {
+      "symbol": "TSLA",
+      "yahooSymbol": "TSLA",
+      "name": "Tesla 特斯拉",
+      "session": "night",
+      "category": "複委託美股",
+      "allowedTypes": [
+        "us_stock"
+      ],
+      "defaultType": "us_stock",
+      "currency": "USD",
+      "price": 368.12,
+      "prevClose": 410.85,
+      "lotSize": 5,
+      "rsi": 29.4,
+      "ma20": 405,
+      "institutionalNetM": -4100
+    },
+    {
+      "symbol": "META",
+      "yahooSymbol": "META",
+      "name": "Meta Platforms",
+      "session": "night",
+      "category": "複委託美股",
+      "allowedTypes": [
+        "us_stock"
+      ],
+      "defaultType": "us_stock",
+      "currency": "USD",
+      "price": 664.16,
+      "prevClose": 650.6,
+      "lotSize": 2,
+      "rsi": 61.5,
+      "ma20": 638,
+      "institutionalNetM": 2850
+    },
+    {
+      "symbol": "SPY",
+      "yahooSymbol": "SPY",
+      "name": "S&P 500 ETF",
+      "session": "night",
+      "category": "複委託美股",
+      "allowedTypes": [
+        "us_stock"
+      ],
+      "defaultType": "us_stock",
+      "currency": "USD",
+      "price": 708.15,
+      "prevClose": 705.29,
+      "lotSize": 3,
+      "rsi": 52.3,
+      "ma20": 702.4,
+      "institutionalNetM": 1940
+    }
+  ],
+  "positions": [],
+  "closedTrades": [],
+  "journal": [
+    {
+      "id": "init-0",
+      "timestamp": "2026-12-15 09:00",
+      "date": "2026-12-15",
+      "session": "tw",
+      "action": "SYSTEM_INIT",
+      "symbol": "CASH",
+      "name": "新台幣統一資金池",
+      "instrumentType": "cash",
+      "side": "none",
+      "conclusion": "股市模擬房開張！謎擬Q就定位，初始資金 NT$1,000,000、無持股起步",
+      "rationale": "已完成下午場台股（股票/ETF/權證/融資融券/當沖）與平日夜盤（大小台指/選擇權/複委託美股）共用新台幣資金池設定，依每日真實行情結算（不碰虛擬貨幣、不造假未來走勢）。",
+      "feeTWD": 0,
+      "taxTWD": 0,
+      "realizedPnlTWD": null,
+      "equityAfterTWD": 1000000,
+      "report": null
+    }
+  ],
+  "equityCurve": [
+    {
+      "label": "12-15 起點",
+      "date": "2026-12-15",
+      "session": "tw",
+      "equityTWD": 1000000,
+      "cashTWD": 1000000,
+      "unrealizedPnlTWD": 0,
+      "drawdownPct": 0
+    }
+  ],
+  "totals": {
+    "totalFeesTWD": 0,
+    "totalTaxesTWD": 0,
+    "totalCarryCostTWD": 0,
+    "realizedPnlTWD": 0,
+    "passCount": 0,
+    "peakEquityTWD": 1000000,
+    "maxDrawdownPct": 0
+  },
+  "lastMood": "idle",
+  "lastAnalysis": null
+}

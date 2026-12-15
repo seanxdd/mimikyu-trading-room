@@ -1,0 +1,99 @@
+name: Mimikyu Daily Auto Trading & Pages Deploy
+
+on:
+  push:
+    branches: ['main']
+    paths:
+      - 'docs/**'
+      - 'public/**'
+      - '.github/workflows/daily-trading.yml'
+  schedule:
+    # 台灣時間 週一～週五 13:40（下午場台股收盤後，UTC 05:40）
+    - cron: '40 5 * * 1-5'
+    # 台灣時間 週一～週五 22:30（平日夜盤：台指期/選擇權/複委託美股，UTC 14:30）
+    - cron: '30 14 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      session:
+        description: '執行場次 (tw = 下午場台股, night = 平日夜盤, deploy-only = 僅重新部署網頁)'
+        required: true
+        default: 'tw'
+        type: choice
+        options:
+          - tw
+          - night
+          - deploy-only
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: mimikyu-ledger-pages
+  cancel-in-progress: false
+
+jobs:
+  trade-and-settle:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.session != 'deploy-only')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Determine trading session
+        id: sess
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "session=${{ github.event.inputs.session }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "30 14 * * 1-5" ]; then
+            echo "session=night" >> "$GITHUB_OUTPUT"
+          else
+            echo "session=tw" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Mimikyu AI analysis & real-market settlement
+        run: node src/cli.mjs auto --session "${{ steps.sess.outputs.session }}"
+
+      - name: Commit & push updated ledger and web snapshot
+        run: |
+          git config user.name "Mimikyu AI Trader"
+          git config user.email "mimikyu-bot@users.noreply.github.com"
+          git add data/ledger.json docs/data/ledger.json docs/index.html
+          if git diff --cached --quiet; then
+            echo "No ledger changes to commit."
+          else
+            TW_DATE=$(TZ='Asia/Taipei' date '+%Y-%m-%d %H:%M')
+            git commit -m "chore(ledger): ${TW_DATE} ${{ steps.sess.outputs.session }} 自動分析與真實行情結算"
+            git push
+          fi
+
+  deploy-pages:
+    needs: [trade-and-settle]
+    if: always() && (needs.trade-and-settle.result == 'success' || needs.trade-and-settle.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout latest main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload docs artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: './docs'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

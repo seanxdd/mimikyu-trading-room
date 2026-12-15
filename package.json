@@ -1,0 +1,18 @@
+{
+  "name": "mimikyu-trading-room",
+  "version": "2.0.0",
+  "type": "module",
+  "description": "點陣風格謎擬Q AI 股市模擬房：台股下午場＋平日夜盤（期權/複委託美股）統一新台幣資金池真實行情結算系統",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "status": "node src/cli.mjs status",
+    "run:tw": "node src/cli.mjs run --session tw --live",
+    "run:night": "node src/cli.mjs run --session night --live",
+    "settle:tw": "node src/cli.mjs settle --session tw --live",
+    "settle:night": "node src/cli.mjs settle --session night --live",
+    "test": "node --test test/engine.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

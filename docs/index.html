@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>謎擬Q股市模擬房 — Pixel AI Trading Room</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #0f131d;
+      --card: #171d2c;
+      --border: #334155;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #eab308;
+      --primary-foreground: #111827;
+    }
+    * { box-sizing: border-box; }
+    .pixel-box {
+      border: 2px solid var(--border);
+      box-shadow: 3px 3px 0 color-mix(in srgb, var(--foreground) 18%, transparent);
+    }
+    .pixel-btn {
+      border: 2px solid var(--border);
+      box-shadow: 2px 2px 0 color-mix(in srgb, var(--foreground) 22%, transparent);
+      transition: transform 80ms steps(2), box-shadow 80ms steps(2), background-color 120ms ease;
+    }
+    .pixel-btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 color-mix(in srgb, var(--foreground) 28%, transparent);
+    }
+    .pixel-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 0 0 0 transparent;
+    }
+    .pixel-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    canvas.pixel-art { image-rendering: pixelated; image-rendering: crisp-edges; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .tab-active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .tw-up { color: #e11d48; }
+    .tw-down { color: #059669; }
+    .us-colors .tw-up { color: #059669; }
+    .us-colors .tw-down { color: #e11d48; }
+    .badge-up { background: rgba(225, 29, 72, 0.14); color: #e11d48; border: 1px solid rgba(225, 29, 72, 0.35); }
+    .badge-down { background: rgba(5, 150, 105, 0.14); color: #059669; border: 1px solid rgba(5, 150, 105, 0.35); }
+    .us-colors .badge-up { background: rgba(5, 150, 105, 0.14); color: #059669; border: 1px solid rgba(5, 150, 105, 0.35); }
+    .us-colors .badge-down { background: rgba(225, 29, 72, 0.14); color: #e11d48; border: 1px solid rgba(225, 29, 72, 0.35); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app" class="max-w-6xl mx-auto px-3 sm:px-5 py-4 space-y-4 min-w-0">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b-2 border-[var(--border)]">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 shrink-0 pixel-box bg-[#252130] flex items-center justify-center overflow-hidden">
+          <canvas id="miniIconCanvas" width="24" height="24" class="w-9 h-9 pixel-art"></canvas>
+        </div>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight">謎擬Q股市模擬房</h1>
+            <span id="sessionBadge" class="text-xs font-mono font-semibold px-2 py-0.5 pixel-box bg-[var(--card)]">下午場・台股</span>
+            <span class="text-xs px-2 py-0.5 border border-[var(--border)] text-[var(--muted-foreground)] font-mono">純模擬・不碰真錢</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">
+            <span id="dateDisplay" class="font-mono font-semibold text-[var(--foreground)]">2026-12-15 (週二)</span>
+            · 已真實結算 <span id="settleCountDisplay" class="font-mono">0</span> 場 · 統一新台幣 100 萬資金池 · <span id="dataSourceDisplay">2026-12-15 真實收盤行情基準</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button id="syncCloudBtn" class="pixel-btn px-2.5 py-1.5 bg-[var(--card)] font-mono" title="從雲端自動排程同步最新帳本">☁️ 雲端同步</button>
+        <button id="toggleColorBtn" class="pixel-btn px-2.5 py-1.5 bg-[var(--card)] font-mono">配色：台股紅漲</button>
+        <button id="settingsBtn" class="pixel-btn px-2.5 py-1.5 bg-[var(--card)] font-mono">⚙️ 費率/匯出</button>
+        <button id="resetBtn" class="pixel-btn px-2.5 py-1.5 bg-[var(--card)] font-mono">🔄 重置100萬</button>
+      </div>
+    </header>
+
+    <!-- Pixel-Art Mimikyu Trading Room Stage -->
+    <section class="pixel-box bg-[var(--card)] overflow-hidden">
+      <div class="relative bg-[#151822]">
+        <canvas id="roomCanvas" width="640" height="250" class="w-full h-auto block pixel-art cursor-pointer" title="點擊謎擬Q與他互動！"></canvas>
+        <div class="absolute top-2 right-2 flex flex-wrap items-center gap-1.5 text-xs">
+          <button data-preview-mood="profit" class="px-2 py-1 bg-black/70 text-[#fde047] border border-white/25 hover:bg-black/90 font-mono">🎉 慶祝</button>
+          <button data-preview-mood="loss" class="px-2 py-1 bg-black/70 text-[#7dd3fc] border border-white/25 hover:bg-black/90 font-mono">💦 流汗</button>
+          <button data-preview-mood="auto" class="px-2 py-1 bg-black/70 text-white border border-white/25 hover:bg-black/90 font-mono">⚡ 實況</button>
+        </div>
+        <div class="absolute bottom-2 left-2 right-2 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <div id="mimikyuStatusPill" class="px-2.5 py-1 bg-black/75 text-[#f8fafc] border border-white/20 text-xs font-mono">
+            狀態：空手盯盤中（無持股起步）
+          </div>
+          <div class="px-2.5 py-1 bg-black/75 text-[#cbd5e1] border border-white/20 text-xs font-mono tabular">
+            TAIEX <span id="taiexBanner">36,218</span> · 2330 <span id="tsmcBanner">2,050</span> · USD/TWD <span id="fxBanner">33.12</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Command Deck (Strictly Real Sessions — No Fake Future Prediction!) -->
+      <div class="p-3 bg-[var(--card)] border-t-2 border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="runAiBtn" class="pixel-btn px-3.5 py-2 bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold flex items-center gap-1.5">
+            <span>🤖</span> <span>謎擬Q AI 分析並決策</span>
+          </button>
+          <button id="settleModalBtn" class="pixel-btn px-3 py-2 bg-[var(--card)] text-xs sm:text-sm font-semibold">
+            📊 依真實收盤行情結算
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 text-xs font-mono">
+          <span class="text-[var(--muted-foreground)]">切換今日場次：</span>
+          <button id="switchTwBtn" class="pixel-btn px-2.5 py-1.5 bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">☀️ 下午場・台股</button>
+          <button id="switchNightBtn" class="pixel-btn px-2.5 py-1.5 bg-[var(--card)]">🌙 平日夜盤</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 Core KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="pixel-box bg-[var(--card)] p-3 min-w-0">
+        <div class="text-xs text-[var(--muted-foreground)] flex justify-between">
+          <span>總資產（新台幣）</span>
+          <span id="kpiReturnBadge" class="font-mono font-bold">0.00%</span>
+        </div>
+        <div id="kpiEquity" class="text-lg sm:text-xl font-bold font-mono tabular mt-1">NT$1,000,000</div>
+        <div class="text-xs text-[var(--muted-foreground)] font-mono tabular mt-1">
+          總損益 <span id="kpiTotalPnl" class="font-semibold">NT$0</span>
+        </div>
+      </div>
+
+      <div class="pixel-box bg-[var(--card)] p-3 min-w-0">
+        <div class="text-xs text-[var(--muted-foreground)] flex justify-between">
+          <span>統一資金池</span>
+          <span id="kpiPosCount" class="font-mono">0 部位</span>
+        </div>
+        <div id="kpiCash" class="text-lg sm:text-xl font-bold font-mono tabular mt-1">NT$1,000,000</div>
+        <div class="text-xs text-[var(--muted-foreground)] font-mono tabular mt-1">
+          保證金/持股成本 <span id="kpiLocked">NT$0</span>
+        </div>
+      </div>
+
+      <div class="pixel-box bg-[var(--card)] p-3 min-w-0">
+        <div class="text-xs text-[var(--muted-foreground)] flex justify-between">
+          <span>帳面 / 已實現損益</span>
+          <span class="font-mono">淨值</span>
+        </div>
+        <div id="kpiUnrealized" class="text-lg sm:text-xl font-bold font-mono tabular mt-1">NT$0</div>
+        <div class="text-xs text-[var(--muted-foreground)] font-mono tabular mt-1">
+          已實現 <span id="kpiRealized" class="font-semibold">NT$0</span>
+        </div>
+      </div>
+
+      <div class="pixel-box bg-[var(--card)] p-3 min-w-0">
+        <div class="text-xs text-[var(--muted-foreground)] flex justify-between">
+          <span>勝率 / 真實交易成本</span>
+          <span id="kpiMdd" class="font-mono">MDD 0.0%</span>
+        </div>
+        <div id="kpiWinRate" class="text-lg sm:text-xl font-bold font-mono tabular mt-1">--%</div>
+        <div class="text-xs text-[var(--muted-foreground)] font-mono tabular mt-1">
+          手續費+稅+息 <span id="kpiFriction" class="font-semibold">NT$0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" role="tablist">
+      <button data-tab="live" class="tab-btn pixel-btn tab-active px-3 py-1.5 text-xs font-bold whitespace-nowrap">⚡ 即時戰況 &amp; AI 分析</button>
+      <button data-tab="positions" class="tab-btn pixel-btn bg-[var(--card)] px-3 py-1.5 text-xs font-bold whitespace-nowrap">💼 持股與部位 (<span id="tabPosBadge">0</span>)</button>
+      <button data-tab="curve" class="tab-btn pixel-btn bg-[var(--card)] px-3 py-1.5 text-xs font-bold whitespace-nowrap">📈 資產曲線</button>
+      <button data-tab="journal" class="tab-btn pixel-btn bg-[var(--card)] px-3 py-1.5 text-xs font-bold whitespace-nowrap">📓 交易日記 (<span id="tabJrBadge">1</span>)</button>
+      <button data-tab="stats" class="tab-btn pixel-btn bg-[var(--card)] px-3 py-1.5 text-xs font-bold whitespace-nowrap">🏆 勝率與稅費統計</button>
+      <button data-tab="manual" class="tab-btn pixel-btn bg-[var(--card)] px-3 py-1.5 text-xs font-bold whitespace-nowrap">🎛️ 手動模擬下單</button>
+    </nav>
+
+    <!-- TAB 1: Live War Room & 5-Pillar AI Analysis -->
+    <section id="tab-live" class="tab-panel space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 pixel-box bg-[var(--card)] p-4 flex flex-col justify-between space-y-3 min-w-0">
+          <div>
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+              <h2 class="text-sm font-bold flex items-center gap-1.5">🧠 謎擬Q 下單前五維 AI 分析</h2>
+              <span id="aiScoreBadge" class="text-xs font-mono font-bold px-2 py-0.5 border border-[var(--border)]">待命分析</span>
+            </div>
+            <div id="aiPillarsContainer" class="mt-3 space-y-2.5 text-xs"></div>
+          </div>
+          <div class="p-3 bg-[var(--background)] border border-[var(--border)] text-xs space-y-1.5">
+            <div class="font-bold text-[var(--foreground)]">📌 最新分析結論與買賣理由</div>
+            <p id="aiConclusionText" class="font-semibold">尚未啟動交易分析，目前 100 萬新台幣空手待命。</p>
+            <p id="aiRationaleText" class="text-[var(--muted-foreground)] leading-relaxed">點擊上方「謎擬Q AI 分析並決策」，系統會先完成大盤趨勢、法人動向、技術指標、國際情勢與市場情緒五維分析，再決定下單或觀望不交易。</p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 pixel-box bg-[var(--card)] p-4 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+            <h2 class="text-sm font-bold">📺 螢幕牆真實行情</h2>
+            <div class="flex items-center gap-1 text-xs">
+              <button data-mkt-filter="tw" class="mkt-filter-btn pixel-btn px-2 py-1 font-mono bg-[var(--primary)] text-[var(--primary-foreground)]">下午場・台股</button>
+              <button data-mkt-filter="night" class="mkt-filter-btn pixel-btn px-2 py-1 font-mono bg-[var(--card)]">平日夜盤・期權美股</button>
+            </div>
+          </div>
+
+          <div id="macroStrip" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono"></div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] font-mono">
+                  <th class="py-1.5 pr-2">標的</th>
+                  <th class="py-1.5 px-2">類型</th>
+                  <th class="py-1.5 px-2 text-right">真實報價</th>
+                  <th class="py-1.5 px-2 text-right">漲跌幅</th>
+                  <th class="py-1.5 px-2 text-right">RSI</th>
+                  <th class="py-1.5 pl-2 text-right">操作</th>
+                </tr>
+              </thead>
+              <tbody id="quotesTableBody" class="divide-y divide-[var(--border)] font-mono tabular"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Holdings & Open Positions -->
+    <section id="tab-positions" class="tab-panel hidden space-y-3">
+      <div class="pixel-box bg-[var(--card)] p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)] mb-3">
+          <h2 class="text-sm font-bold">💼 當前持股與衍生品部位（共用新台幣資金池）</h2>
+          <div class="text-xs text-[var(--muted-foreground)] font-mono">
+            總曝險：<span id="posExposure" class="font-semibold text-[var(--foreground)]">NT$0</span> ·
+            已鎖定保證金/成本：<span id="posLocked" class="font-semibold text-[var(--foreground)]">NT$0</span>
+          </div>
+        </div>
+        <div id="positionsContainer" class="overflow-x-auto"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Interactive Equity Curve -->
+    <section id="tab-curve" class="tab-panel hidden space-y-3">
+      <div class="pixel-box bg-[var(--card)] p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+          <div>
+            <h2 class="text-sm font-bold">📈 真實結算資產曲線與最大回撤</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">僅記錄實際發生的每日真實結算淨值（不預先生成未發生的未來走勢）</p>
+          </div>
+          <div id="curveHoverInfo" class="text-xs font-mono tabular px-2.5 py-1 bg-[var(--background)] border border-[var(--border)]">
+            起點：NT$1,000,000
+          </div>
+        </div>
+        <div class="w-full overflow-x-auto">
+          <canvas id="equityChartCanvas" width="900" height="320" class="w-full h-auto block"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Trading Journal -->
+    <section id="tab-journal" class="tab-panel hidden space-y-3">
+      <div class="pixel-box bg-[var(--card)] p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+          <h2 class="text-sm font-bold">📓 謎擬Q 交易日記（完整記錄 AI 分析結論、買賣理由與觀望決定）</h2>
+          <div class="flex flex-wrap items-center gap-1 text-xs font-mono">
+            <button data-jr-filter="all" class="jr-filter-btn pixel-btn px-2 py-1 bg-[var(--primary)] text-[var(--primary-foreground)]">全部</button>
+            <button data-jr-filter="tw" class="jr-filter-btn pixel-btn px-2 py-1 bg-[var(--card)]">下午場台股</button>
+            <button data-jr-filter="night" class="jr-filter-btn pixel-btn px-2 py-1 bg-[var(--card)]">平日夜盤</button>
+            <button data-jr-filter="HOLD_NO_TRADE" class="jr-filter-btn pixel-btn px-2 py-1 bg-[var(--card)]">僅看觀望</button>
+          </div>
+        </div>
+        <div id="journalList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: Win Rate & Real Fee/Tax Analytics -->
+    <section id="tab-stats" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="statsCardsGrid"></div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="pixel-box bg-[var(--card)] p-4 space-y-2">
+          <h3 class="text-sm font-bold pb-2 border-b border-[var(--border)]">📊 各市場損益與勝率拆解</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs font-mono tabular text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                  <th class="py-1.5">市場場次</th>
+                  <th class="py-1.5 text-right">平倉次數</th>
+                  <th class="py-1.5 text-right">勝率</th>
+                  <th class="py-1.5 text-right">淨損益</th>
+                  <th class="py-1.5 text-right">手續費+稅</th>
+                </tr>
+              </thead>
+              <tbody id="marketBreakdownBody" class="divide-y divide-[var(--border)]"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="pixel-box bg-[var(--card)] p-4 space-y-2">
+          <h3 class="text-sm font-bold pb-2 border-b border-[var(--border)]">🧾 真實交易成本結構（台股 / 期權 / 複委託美股）</h3>
+          <div id="frictionBreakdown" class="space-y-2 text-xs font-mono"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: Manual Order Ticket -->
+    <section id="tab-manual" class="tab-panel hidden">
+      <div class="pixel-box bg-[var(--card)] p-4 max-w-2xl space-y-4">
+        <div class="pb-2 border-b border-[var(--border)]">
+          <h2 class="text-sm font-bold">🎛️ 手動模擬下單台（強制附帶謎擬Q五維 AI 事前檢核）</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">支援台股現股、ETF、權證、融資、融券、當沖，以及夜盤大台/小台、台指選擇權與複委託美股，即時試算真實手續費與證交稅。</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <label class="block space-y-1">
+            <span class="text-[var(--muted-foreground)] font-semibold">選擇標的</span>
+            <select id="manSymbol" class="w-full px-2.5 py-2 bg-[var(--background)] border-2 border-[var(--border)] font-mono"></select>
+          </label>
+          <label class="block space-y-1">
+            <span class="text-[var(--muted-foreground)] font-semibold">交易模式 / 商品</span>
+            <select id="manType" class="w-full px-2.5 py-2 bg-[var(--background)] border-2 border-[var(--border)] font-mono"></select>
+          </label>
+          <label class="block space-y-1">
+            <span class="text-[var(--muted-foreground)] font-semibold">方向</span>
+            <select id="manSide" class="w-full px-2.5 py-2 bg-[var(--background)] border-2 border-[var(--border)] font-mono">
+              <option value="long">作多買進 (Long)</option>
+              <option value="short">作空賣出 (Short)</option>
+            </select>
+          </label>
+          <label class="block space-y-1">
+            <span class="text-[var(--muted-foreground)] font-semibold">數量（股 / 口）</span>
+            <input id="manQty" type="number" step="any" min="1" value="100" class="w-full px-2.5 py-2 bg-[var(--background)] border-2 border-[var(--border)] font-mono tabular" />
+          </label>
+          <label class="sm:col-span-2 block space-y-1">
+            <span class="text-[var(--muted-foreground)] font-semibold">交易理由筆記（寫入日記）</span>
+            <input id="manNote" type="text" placeholder="例如：測試台積電當沖減半證交稅 0.15%" class="w-full px-2.5 py-2 bg-[var(--background)] border-2 border-[var(--border)]" />
+          </label>
+        </div>
+
+        <div id="manCostPreview" class="p-3 bg-[var(--background)] border border-[var(--border)] text-xs font-mono space-y-1 tabular"></div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="manSubmitBtn" class="pixel-btn px-4 py-2 bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold">
+            ⚡ 通過五維檢核並送出模擬單
+          </button>
+          <span id="manFeedback" class="text-xs font-mono"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Real Market Daily Settlement Modal -->
+    <div id="settleModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
+      <div class="pixel-box bg-[var(--card)] max-w-lg w-full p-4 space-y-3 text-xs max-h-[85vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+          <h3 class="text-sm font-bold">📊 依真實收盤行情結算（絕不造假未來價格）</h3>
+          <button id="closeSettleBtn" class="px-2 py-0.5 border border-[var(--border)] font-mono">✕</button>
+        </div>
+        <p class="text-[var(--muted-foreground)] leading-relaxed">
+          每日真實收盤後，在此確認或更新真實收盤價（或在電腦上以 <code class="font-mono">node src/cli.mjs settle --live</code> 自動抓 Yahoo Finance 即時收盤價），系統即依真實行情計算未實現損益、結算當沖、計提融資日息並寫入資產曲線。
+        </p>
+        <div class="grid grid-cols-2 gap-2.5 font-mono">
+          <label class="block space-y-1">
+            <span class="text-[var(--muted-foreground)]">結算真實日期</span>
+            <input id="settleDateInput" type="date" class="w-full px-2 py-1.5 bg-[var(--background)] border border-[var(--border)]" />
+          </label>
+          <label class="block space-y-1">
+            <span class="text-[var(--muted-foreground)]">結算場次</span>
+            <select id="settleSessionInput" class="w-full px-2 py-1.5 bg-[var(--background)] border border-[var(--border)]">
+              <option value="tw">下午場・台股收盤</option>
+              <option value="night">平日夜盤・期權美股</option>
+            </select>
+          </label>
+          <label class="block space-y-1">
+            <span class="text-[var(--muted-foreground)]">加權指數 TAIEX</span>
+            <input id="settleTaiexInput" type="number" step="1" class="w-full px-2 py-1.5 bg-[var(--background)] border border-[var(--border)]" />
+          </label>
+          <label class="block space-y-1">
+            <span class="text-[var(--muted-foreground)]">匯率 USD/TWD</span>
+            <input id="settleFxInput" type="number" step="0.01" class="w-full px-2 py-1.5 bg-[var(--background)] border border-[var(--border)]" />
+          </label>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="font-bold text-[var(--foreground)]">持倉與核心標的真實收盤價（可留原值或更新為今日收盤價）</div>
+          <div id="settleQuotesInputs" class="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono"></div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+          <button id="cancelSettleBtn" class="pixel-btn px-3 py-1.5 bg-[var(--card)] font-mono">取消</button>
+          <button id="confirmSettleBtn" class="pixel-btn px-3.5 py-1.5 bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">✓ 依上述真實報價結算</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
+      <div class="pixel-box bg-[var(--card)] max-w-md w-full p-4 space-y-3 text-xs">
+        <div class="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+          <h3 class="text-sm font-bold">⚙️ 真實費率設定 &amp; 帳本備份</h3>
+          <button id="closeSettingsBtn" class="px-2 py-0.5 border border-[var(--border)] font-mono">✕</button>
+        </div>
+        <div class="space-y-2.5">
+          <label class="flex items-center justify-between gap-2">
+            <span>台股券商電子下單折數（0.1425% × 折數）</span>
+            <select id="cfgTwDiscount" class="px-2 py-1 bg-[var(--background)] border border-[var(--border)] font-mono">
+              <option value="0.28">2.8 折（常見電子單）</option>
+              <option value="0.6">6.0 折（一般券商）</option>
+              <option value="1.0">10 折（無折扣原價）</option>
+            </select>
+          </label>
+          <label class="flex items-center justify-between gap-2">
+            <span>複委託美股最低手續費（USD）</span>
+            <select id="cfgUsMin" class="px-2 py-1 bg-[var(--background)] border border-[var(--border)] font-mono">
+              <option value="15">US$15（標準複委託）</option>
+              <option value="0">US$0（免低消方案）</option>
+            </select>
+          </label>
+          <div class="p-2.5 bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] leading-relaxed">
+            固定真實稅率：一般台股賣出證交稅 0.3%｜當沖賣出減半 0.15%｜ETF/權證 0.1%｜台指期十萬分之二｜選擇權 0.1%｜融資自備 40% (年息6.25%)｜融券保證金 90% (借券費0.08%)。
+          </div>
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-[var(--border)]">
+            <button id="exportJsonBtn" class="pixel-btn px-3 py-1.5 bg-[var(--card)] font-mono">📤 匯出 JSON 帳本</button>
+            <label class="pixel-btn px-3 py-1.5 bg-[var(--card)] font-mono cursor-pointer">
+              📥 匯入 JSON
+              <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+            </label>
+            <button id="saveSettingsBtn" class="pixel-btn px-3 py-1.5 bg-[var(--primary)] text-[var(--primary-foreground)] font-bold ml-auto">套用設定</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="pt-2 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)] flex flex-wrap justify-between gap-2">
+      <span>⚠️ 純模擬交易空間，僅依真實行情結算（不含虛擬貨幣與未來預測造假），不涉及真實資金或投資建議。</span>
+      <span class="font-mono">Mimikyu Pixel Desk v2.0 · TW + Night Real Settlement</span>
+    </footer>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const DEFAULT_FEE_CONFIG = {
+    twBrokerDiscount: 0.28,
+    twMinFeeBoardLot: 20,
+    twMinFeeOddLot: 1,
+    twMarginRateAnnual: 0.0625,
+    twShortBorrowRate: 0.0008,
+    txfFeePerContract: 50,
+    mxfFeePerContract: 25,
+    txoFeePerContract: 20,
+    usSubBrokerRate: 0.0018,
+    usSubBrokerMinUSD: 15,
+    usSecTafRate: 0.0000278,
+  };
+
+  const TYPE_LABELS = {
+    tw_stock: '台股現股',
+    tw_etf: '台股ETF',
+    tw_warrant: '台股權證',
+    tw_margin: '台股融資',
+    tw_short: '台股融券',
+    tw_daytrade: '台股當沖',
+    tw_txf: '大台指期',
+    tw_mxf: '小台指期',
+    tw_txo: '台指選',
+    us_stock: '複委託美股',
+  };
+
+  const SESSION_META = {
+    tw: { id: 'tw', name: '下午場・台股', short: '台股' },
+    night: { id: 'night', name: '平日夜盤・期權美股', short: '夜盤' },
+  };
+
+  function calculateOrderCosts({ instrumentType, action, side = 'long', price, qty, usdTwd = 33.12, config = DEFAULT_FEE_CONFIG }) {
+    const cfg = { ...DEFAULT_FEE_CONFIG, ...config };
+    let notionalTWD = 0, feeTWD = 0, taxTWD = 0, borrowFeeTWD = 0, marginRequiredTWD = 0, pointValueTWD = 1, breakdown = '';
+    const isSellAction = (side === 'long' && action === 'close') || (side === 'short' && action === 'open');
+
+    if (['tw_stock', 'tw_etf', 'tw_warrant', 'tw_margin', 'tw_short', 'tw_daytrade'].includes(instrumentType)) {
+      notionalTWD = price * qty;
+      const minFee = qty < 1000 ? cfg.twMinFeeOddLot : cfg.twMinFeeBoardLot;
+      feeTWD = Math.max(minFee, Math.floor(notionalTWD * 0.001425 * cfg.twBrokerDiscount));
+      if (isSellAction) {
+        const taxRate = instrumentType === 'tw_daytrade' ? 0.0015 : (instrumentType === 'tw_etf' || instrumentType === 'tw_warrant') ? 0.001 : 0.003;
+        taxTWD = Math.floor(notionalTWD * taxRate);
+      }
+      if (instrumentType === 'tw_short' && action === 'open') {
+        borrowFeeTWD = Math.floor(notionalTWD * cfg.twShortBorrowRate);
+      }
+      marginRequiredTWD = instrumentType === 'tw_margin' ? Math.ceil(notionalTWD * 0.4) : instrumentType === 'tw_short' ? Math.ceil(notionalTWD * 0.9) : notionalTWD;
+      const taxName = instrumentType === 'tw_daytrade' ? '當沖證交稅0.15%' : (instrumentType === 'tw_etf' || instrumentType === 'tw_warrant') ? '證交稅0.1%' : '證交稅0.3%';
+      breakdown = `手續費 NT$${feeTWD}${taxTWD ? ` + ${taxName} NT$${taxTWD}` : ''}${borrowFeeTWD ? ` + 借券費 NT$${borrowFeeTWD}` : ''}`;
+    } else if (instrumentType === 'tw_txf' || instrumentType === 'tw_mxf') {
+      pointValueTWD = instrumentType === 'tw_txf' ? 200 : 50;
+      notionalTWD = price * pointValueTWD * qty;
+      feeTWD = (instrumentType === 'tw_txf' ? cfg.txfFeePerContract : cfg.mxfFeePerContract) * qty;
+      taxTWD = Math.round(notionalTWD * 0.00002);
+      marginRequiredTWD = (instrumentType === 'tw_txf' ? 322000 : 80500) * qty;
+      breakdown = `期貨手續費 NT$${feeTWD} + 期交稅(十萬分之二) NT$${taxTWD}`;
+    } else if (instrumentType === 'tw_txo') {
+      pointValueTWD = 50;
+      notionalTWD = price * pointValueTWD * qty;
+      feeTWD = cfg.txoFeePerContract * qty;
+      taxTWD = Math.round(notionalTWD * 0.001);
+      marginRequiredTWD = side === 'long' ? notionalTWD : Math.max(65000 * qty, notionalTWD * 2.5);
+      breakdown = `選擇權手續費 NT$${feeTWD} + 期交稅0.1% NT$${taxTWD}`;
+    } else {
+      const notionalUSD = price * qty;
+      notionalTWD = notionalUSD * usdTwd;
+      const feeUSD = Math.max(cfg.usSubBrokerMinUSD, notionalUSD * cfg.usSubBrokerRate);
+      feeTWD = Math.round(feeUSD * usdTwd);
+      if (isSellAction) taxTWD = Math.max(1, Math.round(notionalUSD * cfg.usSecTafRate * usdTwd));
+      marginRequiredTWD = notionalTWD;
+      breakdown = `複委託手續費 NT$${feeTWD} (US$${feeUSD.toFixed(2)})${taxTWD ? ` + SEC規費 NT$${taxTWD}` : ''}`;
+    }
+
+    return {
+      notionalTWD: Math.round(notionalTWD), feeTWD, taxTWD, borrowFeeTWD,
+      totalCostTWD: feeTWD + taxTWD + borrowFeeTWD,
+      marginRequiredTWD: Math.round(marginRequiredTWD), pointValueTWD, breakdown,
+    };
+  }
+
+  function calculateDailyCarryCost(pos, daysElapsed, config) {
+    if (daysElapsed <= 0 || pos.instrumentType !== 'tw_margin') return 0;
+    return Math.round(((pos.notionalTWD * 0.6 * config.twMarginRateAnnual) / 365) * daysElapsed);
+  }
+
+  function computeLiquidationPrice(pos) {
+    if (pos.instrumentType === 'tw_margin') return Number((pos.entryPrice * 0.78).toFixed(2));
+    if (pos.instrumentType === 'tw_short') return Number((pos.entryPrice * 1.46).toFixed(2));
+    return null;
+  }
+
+  // Real Dec 15, 2026 Market Quotes (TW Stocks + Night Futures/Options/US Stocks ONLY)
+  const INITIAL_QUOTES = [
+    { symbol: '2330', name: '台積電', session: 'tw', category: '權值股', allowedTypes: ['tw_stock', 'tw_margin', 'tw_short', 'tw_daytrade'], defaultType: 'tw_stock', currency: 'TWD', price: 2050.0, prevClose: 2095.0, lotSize: 100, rsi: 38.4, ma20: 2145.0, institutionalNetM: -14250 },
+    { symbol: '0050', name: '元大台灣50', session: 'tw', category: '市值ETF', allowedTypes: ['tw_etf', 'tw_margin', 'tw_daytrade'], defaultType: 'tw_etf', currency: 'TWD', price: 84.8, prevClose: 87.05, lotSize: 1000, rsi: 36.2, ma20: 89.2, institutionalNetM: -4820 },
+    { symbol: '00631L', name: '元大台灣50正2', session: 'tw', category: '槓桿ETF', allowedTypes: ['tw_etf', 'tw_daytrade'], defaultType: 'tw_etf', currency: 'TWD', price: 295.0, prevClose: 311.5, lotSize: 500, rsi: 31.8, ma20: 328.0, institutionalNetM: -1260 },
+    { symbol: '00919', name: '群益台灣精選高息', session: 'tw', category: '高息ETF', allowedTypes: ['tw_etf'], defaultType: 'tw_etf', currency: 'TWD', price: 26.4, prevClose: 26.55, lotSize: 1000, rsi: 47.5, ma20: 26.7, institutionalNetM: 840 },
+    { symbol: '2454', name: '聯發科', session: 'tw', category: 'IC設計', allowedTypes: ['tw_stock', 'tw_margin', 'tw_short', 'tw_daytrade'], defaultType: 'tw_stock', currency: 'TWD', price: 3450.0, prevClose: 3485.0, lotSize: 50, rsi: 44.1, ma20: 3520.0, institutionalNetM: -1950 },
+    { symbol: '2317', name: '鴻海', session: 'tw', category: 'AI伺服器', allowedTypes: ['tw_stock', 'tw_margin', 'tw_short', 'tw_daytrade'], defaultType: 'tw_stock', currency: 'TWD', price: 209.0, prevClose: 206.0, lotSize: 1000, rsi: 54.6, ma20: 204.5, institutionalNetM: 3120 },
+    { symbol: '2308', name: '台達電', session: 'tw', category: '電源散熱', allowedTypes: ['tw_stock', 'tw_margin', 'tw_short', 'tw_daytrade'], defaultType: 'tw_stock', currency: 'TWD', price: 940.0, prevClose: 955.0, lotSize: 200, rsi: 42.0, ma20: 968.0, institutionalNetM: -680 },
+    { symbol: '042330', name: '台積電元大66購01', session: 'tw', category: '認購權證', allowedTypes: ['tw_warrant'], defaultType: 'tw_warrant', currency: 'TWD', price: 2.45, prevClose: 2.78, lotSize: 10000, rsi: 34.0, ma20: 2.95, institutionalNetM: 120 },
+    { symbol: '04233P', name: '台積電凱基66售02', session: 'tw', category: '認售權證', allowedTypes: ['tw_warrant'], defaultType: 'tw_warrant', currency: 'TWD', price: 1.85, prevClose: 1.62, lotSize: 10000, rsi: 66.5, ma20: 1.54, institutionalNetM: 210 },
+    { symbol: 'MXF', name: '小台指期貨夜盤', session: 'night', category: '台指期貨', allowedTypes: ['tw_mxf'], defaultType: 'tw_mxf', currency: 'PTS', price: 36150, prevClose: 37028, lotSize: 1, rsi: 35.5, ma20: 38120, pointValueTWD: 50, institutionalNetM: -8400 },
+    { symbol: 'TXF', name: '大台指期貨夜盤', session: 'night', category: '台指期貨', allowedTypes: ['tw_txf'], defaultType: 'tw_txf', currency: 'PTS', price: 36150, prevClose: 37028, lotSize: 1, rsi: 35.5, ma20: 38120, pointValueTWD: 200, institutionalNetM: -8400 },
+    { symbol: 'TXO-C36500', name: '台指選 36500 Call', session: 'night', category: '台指選擇權', allowedTypes: ['tw_txo'], defaultType: 'tw_txo', currency: 'PTS', price: 285, prevClose: 410, lotSize: 1, rsi: 30.2, ma20: 390, pointValueTWD: 50, institutionalNetM: -950 },
+    { symbol: 'TXO-P35800', name: '台指選 35800 Put', session: 'night', category: '台指選擇權', allowedTypes: ['tw_txo'], defaultType: 'tw_txo', currency: 'PTS', price: 260, prevClose: 185, lotSize: 1, rsi: 68.4, ma20: 195, pointValueTWD: 50, institutionalNetM: 1450 },
+    { symbol: 'NVDA', name: 'NVIDIA 輝達', session: 'night', category: '複委託美股', allowedTypes: ['us_stock'], defaultType: 'us_stock', currency: 'USD', price: 130.87, prevClose: 138.75, lotSize: 10, rsi: 33.8, ma20: 144.2, institutionalNetM: -5200 },
+    { symbol: 'AAPL', name: 'Apple 蘋果', session: 'night', category: '複委託美股', allowedTypes: ['us_stock'], defaultType: 'us_stock', currency: 'USD', price: 332.98, prevClose: 338.65, lotSize: 5, rsi: 45.2, ma20: 342.5, institutionalNetM: 1180 },
+    { symbol: 'TSLA', name: 'Tesla 特斯拉', session: 'night', category: '複委託美股', allowedTypes: ['us_stock'], defaultType: 'us_stock', currency: 'USD', price: 368.12, prevClose: 410.85, lotSize: 5, rsi: 29.4, ma20: 405.0, institutionalNetM: -4100 },
+    { symbol: 'META', name: 'Meta Platforms', session: 'night', category: '複委託美股', allowedTypes: ['us_stock'], defaultType: 'us_stock', currency: 'USD', price: 664.16, prevClose: 650.6, lotSize: 2, rsi: 61.5, ma20: 638.0, institutionalNetM: 2850 },
+    { symbol: 'SPY', name: 'S&P 500 ETF', session: 'night', category: '複委託美股', allowedTypes: ['us_stock'], defaultType: 'us_stock', currency: 'USD', price: 708.15, prevClose: 705.29, lotSize: 3, rsi: 52.3, ma20: 702.4, institutionalNetM: 1940 },
+  ];
+
+  const INITIAL_MACRO = {
+    taiex: 36218, taiexChangePct: -2.39, usdTwd: 33.12, us10yYield: 4.38, vix: 24.6,
+    twFearGreed: 9.05, putCallRatio: 86.4,
+    foreignNetBillion: -38.6, trustNetBillion: 6.4, dealerNetBillion: -11.2, txfForeignOI: -41200,
+    dataSource: '2026-12-15 真實收盤行情基準',
+  };
+
+  function isWeekend(dateStr) {
+    const d = new Date(dateStr + 'T12:00:00Z');
+    return d.getUTCDay() === 0 || d.getUTCDay() === 6;
+  }
+  function diffDays(aStr, bStr) {
+    return Math.max(0, Math.round((new Date(bStr + 'T12:00:00Z') - new Date(aStr + 'T12:00:00Z')) / 86400000));
+  }
+  function getWeekdayZh(dateStr) {
+    return '週' + ['日', '一', '二', '三', '四', '五', '六'][new Date(dateStr + 'T12:00:00Z').getUTCDay()];
+  }
+
+  function createInitialState() {
+    const startDate = '2026-12-15';
+    return {
+      version: 2,
+      initialCapitalTWD: 1000000,
+      cashTWD: 1000000,
+      currentDate: startDate,
+      currentSession: 'tw',
+      settlementCount: 0,
+      feeConfig: { ...DEFAULT_FEE_CONFIG },
+      macro: { ...INITIAL_MACRO },
+      quotes: JSON.parse(JSON.stringify(INITIAL_QUOTES)),
+      positions: [],
+      closedTrades: [],
+      journal: [{
+        id: 'init-0', timestamp: `${startDate} 09:00`, date: startDate, session: 'tw',
+        action: 'SYSTEM_INIT', symbol: 'CASH', name: '新台幣統一資金池', instrumentType: 'cash', side: 'none',
+        conclusion: '股市模擬房開張！謎擬Q就定位，初始資金 NT$1,000,000、無持股起步',
+        rationale: '專注下午場台股（股票/ETF/權證/融資融券/當沖）與平日夜盤（大小台指/選擇權/複委託美股），全部共用同一個新台幣資金池，僅依每日真實行情結算（不碰虛擬貨幣、不造假未來走勢）。',
+        feeTWD: 0, taxTWD: 0, realizedPnlTWD: null, equityAfterTWD: 1000000, report: null,
+      }],
+      equityCurve: [{
+        label: '12-15 起點', date: startDate, session: 'tw',
+        equityTWD: 1000000, cashTWD: 1000000, unrealizedPnlTWD: 0, drawdownPct: 0,
+      }],
+      totals: {
+        totalFeesTWD: 0, totalTaxesTWD: 0, totalCarryCostTWD: 0,
+        realizedPnlTWD: 0, passCount: 0, peakEquityTWD: 1000000, maxDrawdownPct: 0,
+      },
+      lastMood: 'idle',
+      lastAnalysis: null,
+    };
+  }
+
+  // =========================================================================
+  // AI 5-PILLAR ANALYST (TW + NIGHT ONLY)
+  // =========================================================================
+  function buildFivePillarReport(quotes, macro, session, targetSymbol = null) {
+    const sQuotes = quotes.filter((q) => q.session === session);
+    let candidate = (targetSymbol && quotes.find((q) => q.symbol === targetSymbol)) || sQuotes[0];
+    if (!targetSymbol) {
+      let bestScore = -1;
+      for (const q of sQuotes) {
+        const chg = Math.abs((q.price - q.prevClose) / q.prevClose);
+        const sc = chg * 18 + (Math.abs(50 - q.rsi) / 50) * 1.4 + (Math.abs(q.institutionalNetM) / 10000) * 0.4;
+        if (sc > bestScore) { bestScore = sc; candidate = q; }
+      }
+    }
+
+    const trendScore = Math.max(-100, Math.min(100, Math.round(macro.taiexChangePct * 18 + (macro.taiex > 36500 ? 14 : -12))));
+    const trendText = trendScore >= 20
+      ? `加權指數站穩 ${macro.taiex.toLocaleString()} 點（${macro.taiexChangePct >= 0 ? '+' : ''}${macro.taiexChangePct}%），多頭動能延續。`
+      : trendScore <= -20
+      ? `加權指數回測 ${macro.taiex.toLocaleString()} 點（${macro.taiexChangePct}%），短線結構偏弱須守風控。`
+      : `加權指數於 ${macro.taiex.toLocaleString()} 點（${macro.taiexChangePct >= 0 ? '+' : ''}${macro.taiexChangePct}%）區間震盪整理。`;
+
+    const instSum = macro.foreignNetBillion + macro.trustNetBillion + macro.dealerNetBillion;
+    const instScore = Math.max(-100, Math.min(100, Math.round(instSum * 1.4 + macro.txfForeignOI / 1200)));
+    const instText = `三大法人合計 ${instSum >= 0 ? '+' : ''}${instSum.toFixed(1)} 億（外資 ${macro.foreignNetBillion >= 0 ? '+' : ''}${macro.foreignNetBillion}億、投信 ${macro.trustNetBillion >= 0 ? '+' : ''}${macro.trustNetBillion}億），外資台指期淨口數 ${macro.txfForeignOI.toLocaleString()} 口。`;
+
+    const maGapPct = ((candidate.price - candidate.ma20) / candidate.ma20) * 100;
+    const rsiSig = candidate.rsi < 35 ? 36 : candidate.rsi > 70 ? -36 : (50 - candidate.rsi) * 0.6;
+    const momSig = ((candidate.price - candidate.prevClose) / candidate.prevClose) * 450;
+    const techScore = Math.max(-100, Math.min(100, Math.round(rsiSig + momSig * 0.45 + (maGapPct > 0 ? 12 : -10))));
+    const techText = `${candidate.symbol} ${candidate.name} RSI=${candidate.rsi}，距 20MA ${maGapPct >= 0 ? '+' : ''}${maGapPct.toFixed(1)}%（${candidate.rsi < 35 ? '超賣反彈觀察區' : candidate.rsi > 68 ? '短線過熱區' : '中性整理'}）。`;
+
+    const macroScore = Math.max(-100, Math.min(100, Math.round((20 - macro.vix) * 3.5 + (4.3 - macro.us10yYield) * 35 + (32.8 - macro.usdTwd) * 20)));
+    const macroText = `美元/台幣 ${macro.usdTwd}、美債10Y ${macro.us10yYield}%、VIX ${macro.vix}（${macro.vix > 22 ? '避險波動偏高' : '風險胃納平穩'}）。`;
+
+    const mxf = quotes.find((q) => q.symbol === 'MXF');
+    const basis = mxf ? Math.round(mxf.price - macro.taiex) : 0;
+    const pcr = macro.putCallRatio ?? 90;
+    const sentScore = Math.max(-100, Math.min(100, Math.round((pcr - 100) * 1.1 + (macro.twFearGreed <= 15 ? 20 : macro.twFearGreed >= 80 ? -24 : (50 - macro.twFearGreed) * 0.25) + basis * 0.15)));
+    const sentText = `台灣恐懼貪婪指數 ${macro.twFearGreed}（${macro.twFearGreed <= 20 ? '極度恐懼' : macro.twFearGreed >= 75 ? '貪婪' : '中性'}）、選擇權 P/C Ratio ${pcr}%、期現貨價差 ${basis >= 0 ? '+' : ''}${basis} 點。`;
+
+    const w = session === 'tw'
+      ? { trend: 0.24, inst: 0.28, tech: 0.25, macro: 0.13, sent: 0.10 }
+      : { trend: 0.18, inst: 0.16, tech: 0.26, macro: 0.28, sent: 0.12 };
+
+    const compositeScore = Math.round(trendScore * w.trend + instScore * w.inst + techScore * w.tech + macroScore * w.macro + sentScore * w.sent);
+    return {
+      candidate, compositeScore,
+      pillars: {
+        marketTrend: { label: '大盤趨勢', score: trendScore, summary: trendText },
+        institutional: { label: '法人動向', score: instScore, summary: instText },
+        technical: { label: '技術指標', score: techScore, summary: techText },
+        globalMacro: { label: '國際情勢', score: macroScore, summary: macroText },
+        marketSentiment: { label: '情緒與期權籌碼', score: sentScore, summary: sentText },
+      },
+    };
+  }
+
+  function computePositionUnrealizedPnlTWD(pos, currentPrice, usdTwd) {
+    const dir = pos.side === 'long' ? 1 : -1;
+    const diff = (currentPrice - pos.entryPrice) * dir;
+    if (pos.currency === 'USD') return Math.round(diff * pos.qty * usdTwd);
+    if (pos.currency === 'PTS') return Math.round(diff * (pos.pointValueTWD || 50) * pos.qty);
+    return Math.round(diff * pos.qty);
+  }
+
+  function computeSummary(st) {
+    const usdTwd = st.macro.usdTwd;
+    const qMap = Object.fromEntries(st.quotes.map((q) => [q.symbol, q]));
+    let lockedMarginTWD = 0, unrealizedPnlTWD = 0, grossExposureTWD = 0;
+
+    const enrichedPositions = st.positions.map((pos) => {
+      const q = qMap[pos.symbol];
+      const currentPrice = q ? q.price : pos.entryPrice;
+      const pnlTWD = computePositionUnrealizedPnlTWD(pos, currentPrice, usdTwd);
+      const estClose = calculateOrderCosts({
+        instrumentType: pos.instrumentType, action: 'close', side: pos.side,
+        price: currentPrice, qty: pos.qty, usdTwd, config: st.feeConfig,
+      });
+      lockedMarginTWD += pos.marginLockedTWD;
+      unrealizedPnlTWD += pnlTWD;
+      grossExposureTWD += estClose.notionalTWD;
+      return {
+        ...pos, currentPrice, unrealizedPnlTWD: pnlTWD,
+        estCloseCostTWD: estClose.totalCostTWD,
+        roiPct: pos.marginLockedTWD > 0 ? Number(((pnlTWD / pos.marginLockedTWD) * 100).toFixed(2)) : 0,
+      };
+    });
+
+    const totalEquityTWD = Math.round(st.cashTWD + lockedMarginTWD + unrealizedPnlTWD);
+    const totalPnlTWD = totalEquityTWD - st.initialCapitalTWD;
+    const totalReturnPct = Number(((totalPnlTWD / st.initialCapitalTWD) * 100).toFixed(2));
+    const closed = st.closedTrades;
+    const wins = closed.filter((t) => t.netPnlTWD > 0);
+    const losses = closed.filter((t) => t.netPnlTWD <= 0);
+    const grossWin = wins.reduce((s, t) => s + t.netPnlTWD, 0);
+    const grossLoss = Math.abs(losses.reduce((s, t) => s + t.netPnlTWD, 0));
+
+    return {
+      totalEquityTWD, cashTWD: Math.round(st.cashTWD), lockedMarginTWD: Math.round(lockedMarginTWD),
+      grossExposureTWD: Math.round(grossExposureTWD), unrealizedPnlTWD: Math.round(unrealizedPnlTWD),
+      realizedPnlTWD: Math.round(st.totals.realizedPnlTWD), totalPnlTWD, totalReturnPct,
+      totalFeesTWD: st.totals.totalFeesTWD, totalTaxesTWD: st.totals.totalTaxesTWD,
+      totalCarryCostTWD: st.totals.totalCarryCostTWD,
+      totalFrictionTWD: st.totals.totalFeesTWD + st.totals.totalTaxesTWD + st.totals.totalCarryCostTWD,
+      closedCount: closed.length, winCount: wins.length, lossCount: losses.length,
+      winRatePct: closed.length ? Number(((wins.length / closed.length) * 100).toFixed(1)) : null,
+      profitFactor: grossLoss > 0 ? Number((grossWin / grossLoss).toFixed(2)) : grossWin > 0 ? 99.9 : 0,
+      avgWinTWD: wins.length ? Math.round(grossWin / wins.length) : 0,
+      avgLossTWD: losses.length ? Math.round(-grossLoss / losses.length) : 0,
+      passCount: st.totals.passCount, maxDrawdownPct: st.totals.maxDrawdownPct,
+      enrichedPositions,
+      bySession: ['tw', 'night'].map((sess) => {
+        const list = closed.filter((t) => t.session === sess);
+        const w = list.filter((t) => t.netPnlTWD > 0).length;
+        return {
+          session: sess, name: SESSION_META[sess].name, trades: list.length,
+          winRatePct: list.length ? Number(((w / list.length) * 100).toFixed(1)) : null,
+          netPnlTWD: list.reduce((s, t) => s + t.netPnlTWD, 0),
+          feesAndTaxTWD: list.reduce((s, t) => s + t.totalFeesTWD + t.totalTaxesTWD, 0),
+        };
+      }),
+    };
+  }
+
+  function recordEquityPoint(st, label) {
+    const s = computeSummary(st);
+    if (s.totalEquityTWD > st.totals.peakEquityTWD) st.totals.peakEquityTWD = s.totalEquityTWD;
+    const dd = st.totals.peakEquityTWD > 0 ? Number((((s.totalEquityTWD - st.totals.peakEquityTWD) / st.totals.peakEquityTWD) * 100).toFixed(2)) : 0;
+    if (Math.abs(dd) > st.totals.maxDrawdownPct) st.totals.maxDrawdownPct = Number(Math.abs(dd).toFixed(2));
+    st.equityCurve.push({ label, date: st.currentDate, session: st.currentSession, equityTWD: s.totalEquityTWD, cashTWD: s.cashTWD, unrealizedPnlTWD: s.unrealizedPnlTWD, drawdownPct: dd });
+    return s;
+  }
+
+  function openPosition(st, order, meta = {}) {
+    const q = st.quotes.find((x) => x.symbol === order.symbol);
+    if (!q) throw new Error('找不到標的：' + order.symbol);
+    const costs = calculateOrderCosts({
+      instrumentType: order.instrumentType, action: 'open', side: order.side,
+      price: q.price, qty: order.qty, usdTwd: st.macro.usdTwd, config: st.feeConfig,
+    });
+    const outflow = costs.marginRequiredTWD + costs.totalCostTWD;
+    if (outflow > st.cashTWD) {
+      throw new Error(`資金不足：需 NT$${outflow.toLocaleString()}，目前可用 NT$${Math.round(st.cashTWD).toLocaleString()}`);
+    }
+    st.cashTWD -= outflow;
+    st.totals.totalFeesTWD += costs.feeTWD + costs.borrowFeeTWD;
+    st.totals.totalTaxesTWD += costs.taxTWD;
+
+    const pos = {
+      id: 'pos-' + Date.now() + '-' + Math.floor(Math.random() * 9999),
+      symbol: q.symbol, name: q.name, session: q.session,
+      instrumentType: order.instrumentType, side: order.side,
+      qty: order.qty, leverage: order.instrumentType === 'tw_margin' ? 2.5 : 1,
+      currency: q.currency, pointValueTWD: costs.pointValueTWD, entryPrice: q.price,
+      notionalTWD: costs.notionalTWD, marginLockedTWD: costs.marginRequiredTWD,
+      openFeeTWD: costs.feeTWD + costs.borrowFeeTWD, openTaxTWD: costs.taxTWD,
+      carryCostTWD: 0, openedDate: st.currentDate,
+    };
+    pos.liquidationPrice = computeLiquidationPrice(pos);
+    st.positions.push(pos);
+
+    const summary = computeSummary(st);
+    st.journal.unshift({
+      id: 'jr-' + Date.now() + '-' + Math.floor(Math.random() * 9999),
+      timestamp: `${st.currentDate} ${SESSION_META[q.session].short}`,
+      date: st.currentDate, session: q.session, action: 'OPEN',
+      symbol: pos.symbol, name: pos.name, instrumentType: pos.instrumentType,
+      side: pos.side, qty: pos.qty, price: q.price, currency: q.currency,
+      feeTWD: costs.feeTWD + costs.borrowFeeTWD, taxTWD: costs.taxTWD, costBreakdown: costs.breakdown,
+      realizedPnlTWD: null, equityAfterTWD: summary.totalEquityTWD,
+      conclusion: meta.conclusion || `${TYPE_LABELS[pos.instrumentType]}｜${pos.side === 'long' ? '作多買進' : '作空賣出'} ${pos.symbol} × ${pos.qty}`,
+      rationale: meta.rationale || '完成五維 AI 事前檢核並依紀律建倉。',
+      report: meta.report || null,
+    });
+    st.lastMood = summary.totalPnlTWD > 0 ? 'profit' : summary.totalPnlTWD < 0 ? 'loss' : 'idle';
+    return { pos, summary };
+  }
+
+  function closePosition(st, posId, meta = {}) {
+    const idx = st.positions.findIndex((p) => p.id === posId);
+    if (idx === -1) return null;
+    const pos = st.positions[idx];
+    const q = st.quotes.find((x) => x.symbol === pos.symbol);
+    const exitPrice = q ? q.price : pos.entryPrice;
+    const closeCosts = calculateOrderCosts({
+      instrumentType: pos.instrumentType, action: 'close', side: pos.side,
+      price: exitPrice, qty: pos.qty, usdTwd: st.macro.usdTwd, config: st.feeConfig,
+    });
+    const grossPnl = computePositionUnrealizedPnlTWD(pos, exitPrice, st.macro.usdTwd);
+    st.cashTWD = Math.max(0, st.cashTWD + pos.marginLockedTWD + grossPnl - closeCosts.totalCostTWD);
+    st.totals.totalFeesTWD += closeCosts.feeTWD + closeCosts.borrowFeeTWD;
+    st.totals.totalTaxesTWD += closeCosts.taxTWD;
+
+    const totalFeesTWD = pos.openFeeTWD + closeCosts.feeTWD + closeCosts.borrowFeeTWD;
+    const totalTaxesTWD = pos.openTaxTWD + closeCosts.taxTWD;
+    const netPnlTWD = grossPnl - totalFeesTWD - totalTaxesTWD - pos.carryCostTWD;
+    st.totals.realizedPnlTWD += netPnlTWD;
+    st.positions.splice(idx, 1);
+
+    st.closedTrades.unshift({
+      symbol: pos.symbol, name: pos.name, session: pos.session, instrumentType: pos.instrumentType,
+      side: pos.side, qty: pos.qty, entryPrice: pos.entryPrice, exitPrice,
+      openedDate: pos.openedDate, closedDate: st.currentDate,
+      grossPnlTWD: grossPnl, totalFeesTWD, totalTaxesTWD, carryCostTWD: pos.carryCostTWD, netPnlTWD,
+    });
+
+    const summary = computeSummary(st);
+    st.journal.unshift({
+      id: 'jr-' + Date.now() + '-' + Math.floor(Math.random() * 9999),
+      timestamp: `${st.currentDate} ${SESSION_META[pos.session].short}`,
+      date: st.currentDate, session: pos.session, action: meta.forced ? 'FORCED_CLOSE' : 'CLOSE',
+      symbol: pos.symbol, name: pos.name, instrumentType: pos.instrumentType,
+      side: pos.side, qty: pos.qty, price: exitPrice, currency: pos.currency,
+      feeTWD: closeCosts.feeTWD, taxTWD: closeCosts.taxTWD, costBreakdown: closeCosts.breakdown,
+      realizedPnlTWD: netPnlTWD, equityAfterTWD: summary.totalEquityTWD,
+      conclusion: meta.conclusion || `${meta.forced ? '強制結算' : '平倉結算'} ${pos.symbol} ${pos.name}（淨損益 ${netPnlTWD >= 0 ? '+' : ''}NT$${netPnlTWD.toLocaleString()}）`,
+      rationale: meta.rationale || '完成平倉結算，已扣減真實手續費與交易稅。',
+      report: meta.report || null,
+    });
+    st.lastMood = netPnlTWD > 0 ? 'profit' : 'loss';
+    return { netPnlTWD, summary };
+  }
+
+  function runMimikyuAI(st, session = st.currentSession, targetSymbol = null) {
+    if (isWeekend(st.currentDate)) {
+      const report = buildFivePillarReport(st.quotes, st.macro, 'tw');
+      st.lastAnalysis = report;
+      st.lastMood = 'hold';
+      st.totals.passCount += 1;
+      const s = computeSummary(st);
+      st.journal.unshift({
+        id: 'jr-' + Date.now(), timestamp: `${st.currentDate} 休市`, date: st.currentDate, session,
+        action: 'HOLD_NO_TRADE', symbol: 'CLOSED', name: '週末休市', instrumentType: 'closed', side: 'none',
+        feeTWD: 0, taxTWD: 0, realizedPnlTWD: null, equityAfterTWD: s.totalEquityTWD,
+        conclusion: `${st.currentDate} (${getWeekdayZh(st.currentDate)}) 休市，謎擬Q休假不交易`,
+        rationale: '台股與平日夜盤週末休市，待次一營業日再依真實行情分析。', report,
+      });
+      return { action: 'HOLD_NO_TRADE', message: '週末休市中，謎擬Q休息充電！☕' };
+    }
+
+    for (const pos of st.positions.filter((p) => p.session === session)) {
+      const q = st.quotes.find((x) => x.symbol === pos.symbol);
+      if (!q) continue;
+      const dir = pos.side === 'long' ? 1 : -1;
+      const ret = ((q.price - pos.entryPrice) / pos.entryPrice) * dir * (pos.leverage || 1);
+      if (ret >= 0.075 || ret <= -0.048 || pos.instrumentType === 'tw_daytrade') {
+        const report = buildFivePillarReport(st.quotes, st.macro, session, pos.symbol);
+        st.lastAnalysis = report;
+        const why = pos.instrumentType === 'tw_daytrade'
+          ? '當沖部位依紀律收盤前了結'
+          : ret >= 0.075 ? `達停利線 (+${(ret * 100).toFixed(1)}%)` : `觸停損線 (${(ret * 100).toFixed(1)}%)`;
+        const res = closePosition(st, pos.id, {
+          report,
+          conclusion: `AI 風控平倉：${pos.symbol} ${pos.name}（${why}）`,
+          rationale: `五維評分 ${report.compositeScore}，${why}，優先落袋為安或截斷虧損，收回保證金回統一資金池。`,
+        });
+        return { action: 'CLOSE', message: res.netPnlTWD >= 0 ? `停利入袋 +NT$${res.netPnlTWD.toLocaleString()}！` : `嚴守停損 NT$${res.netPnlTWD.toLocaleString()}！` };
+      }
+    }
+
+    const report = buildFivePillarReport(st.quotes, st.macro, session, targetSymbol);
+    st.lastAnalysis = report;
+    const { candidate, compositeScore } = report;
+    const conviction = compositeScore + Math.round((Math.random() - 0.5) * 18);
+
+    if (Math.abs(conviction) < 14 || st.positions.length >= 5 || st.cashTWD < 65000) {
+      st.totals.passCount += 1;
+      st.lastMood = 'hold';
+      const s = computeSummary(st);
+      const reason = st.positions.length >= 5
+        ? `帳上已有 ${st.positions.length} 檔活躍部位，達風控上限不加碼。`
+        : st.cashTWD < 65000
+        ? `可用現金 NT$${Math.round(st.cashTWD).toLocaleString()} 偏低，保留安全邊際。`
+        : `五維綜合評分 ${compositeScore}，多空訊號分歧且扣掉真實手續費與證交稅後期望值不足，決定空手觀望！`;
+      st.journal.unshift({
+        id: 'jr-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+        timestamp: `${st.currentDate} ${SESSION_META[session].short}`,
+        date: st.currentDate, session, action: 'HOLD_NO_TRADE',
+        symbol: candidate.symbol, name: candidate.name, instrumentType: candidate.defaultType, side: 'none',
+        feeTWD: 0, taxTWD: 0, realizedPnlTWD: null, equityAfterTWD: s.totalEquityTWD,
+        conclusion: '本場次決定「觀望不交易」— 寧缺勿濫保留現金',
+        rationale: reason, report,
+      });
+      return { action: 'HOLD_NO_TRADE', message: '訊號不明確，空手觀望也是一種策略！☕' };
+    }
+
+    const isBull = conviction > 0;
+    let sym = candidate.symbol;
+    let instrumentType = candidate.defaultType;
+    let side = isBull ? 'long' : 'short';
+
+    if (session === 'tw') {
+      if (isBull) {
+        if (candidate.allowedTypes.includes('tw_margin') && conviction >= 34 && Math.random() > 0.55) instrumentType = 'tw_margin';
+        else if (candidate.allowedTypes.includes('tw_daytrade') && Math.abs(candidate.rsi - 50) > 14 && Math.random() > 0.65) instrumentType = 'tw_daytrade';
+        side = 'long';
+      } else {
+        if (candidate.allowedTypes.includes('tw_short')) { instrumentType = 'tw_short'; side = 'short'; }
+        else { sym = '04233P'; instrumentType = 'tw_warrant'; side = 'long'; }
+      }
+    } else {
+      if (instrumentType === 'us_stock') {
+        if (!isBull) {
+          if (st.cashTWD > 110000) { sym = 'MXF'; instrumentType = 'tw_mxf'; side = 'short'; }
+          else {
+            st.totals.passCount += 1; st.lastMood = 'hold';
+            const s = computeSummary(st);
+            st.journal.unshift({
+              id: 'jr-' + Date.now(), timestamp: `${st.currentDate} 夜盤`, date: st.currentDate, session, action: 'HOLD_NO_TRADE',
+              symbol: candidate.symbol, name: candidate.name, instrumentType: 'us_stock', side: 'none',
+              feeTWD: 0, taxTWD: 0, realizedPnlTWD: null, equityAfterTWD: s.totalEquityTWD,
+              conclusion: '美股夜盤偏空且期貨保證金不足，改為觀望', rationale: '複委託美股不逆勢接刀，等待止跌。', report,
+            });
+            return { action: 'HOLD_NO_TRADE', message: '美股偏空，保守觀望！' };
+          }
+        } else side = 'long';
+      } else if (instrumentType === 'tw_txo') {
+        side = 'long';
+      } else if (instrumentType === 'tw_txf' && st.cashTWD < 420000) {
+        sym = 'MXF'; instrumentType = 'tw_mxf';
+      }
+    }
+
+    const chosenQ = st.quotes.find((x) => x.symbol === sym) || candidate;
+    const budget = Math.min(st.cashTWD * 0.25, 220000);
+    let qty = chosenQ.lotSize || 1;
+    if (instrumentType === 'tw_txf' || instrumentType === 'tw_mxf') qty = 1;
+    else if (instrumentType === 'tw_txo') qty = Math.max(1, Math.min(4, Math.floor(budget / (chosenQ.price * 50))));
+    else if (instrumentType === 'us_stock') qty = Math.max(1, Math.floor(budget / (chosenQ.price * st.macro.usdTwd)));
+    else {
+      const unitM = instrumentType === 'tw_margin' ? chosenQ.price * 0.4 : instrumentType === 'tw_short' ? chosenQ.price * 0.9 : chosenQ.price;
+      const step = chosenQ.lotSize || 100;
+      qty = Math.max(1, Math.floor(budget / (unitM * step))) * step;
+    }
+
+    try {
+      openPosition(st, { symbol: chosenQ.symbol, instrumentType, side, qty }, {
+        report,
+        conclusion: `${TYPE_LABELS[instrumentType]}｜${side === 'long' ? '作多買進' : '作空賣出'} ${chosenQ.symbol} ${chosenQ.name} × ${qty}`,
+        rationale: `五維綜合評分 ${compositeScore}（${isBull ? '偏多共振' : '偏空防禦'}）：${report.pillars.technical.summary} 結合法人籌碼與國際情勢，單筆嚴控於資金 25% 內並設 -5% 停損 / +8% 停利。`,
+      });
+      return { action: 'OPEN', message: `已下單 ${chosenQ.symbol} ${chosenQ.name}（${TYPE_LABELS[instrumentType]}）！` };
+    } catch (e) {
+      st.totals.passCount += 1; st.lastMood = 'hold';
+      const s = computeSummary(st);
+      st.journal.unshift({
+        id: 'jr-' + Date.now(), timestamp: `${st.currentDate} ${SESSION_META[session].short}`, date: st.currentDate, session,
+        action: 'HOLD_NO_TRADE', symbol: chosenQ.symbol, name: chosenQ.name, instrumentType, side: 'none',
+        feeTWD: 0, taxTWD: 0, realizedPnlTWD: null, equityAfterTWD: s.totalEquityTWD,
+        conclusion: '資金緩衝考量：本場次改為觀望不交易', rationale: e.message, report,
+      });
+      return { action: 'HOLD_NO_TRADE', message: '資金緩衝不足，改為觀望！' };
+    }
+  }
+
+  function settleWithRealQuotes(st, { date, session, quoteUpdates, macroUpdates }) {
+    const elapsedDays = diffDays(st.currentDate, date);
+    if (macroUpdates.taiex && macroUpdates.taiex > 0) {
+      const prev = st.macro.taiex;
+      st.macro.taiexChangePct = Number((((macroUpdates.taiex - prev) / prev) * 100).toFixed(2));
+      st.macro.taiex = macroUpdates.taiex;
+    }
+    if (macroUpdates.usdTwd && macroUpdates.usdTwd > 0) st.macro.usdTwd = macroUpdates.usdTwd;
+    st.macro.dataSource = `${date} 真實結算報價`;
+
+    for (const q of st.quotes) {
+      if (quoteUpdates[q.symbol] !== undefined && Number(quoteUpdates[q.symbol]) > 0) {
+        const nextP = Number(quoteUpdates[q.symbol]);
+        if (nextP !== q.price) {
+          q.prevClose = q.price;
+          q.price = nextP;
+        }
+      }
+    }
+
+    st.currentDate = date;
+    st.currentSession = session;
+    st.settlementCount += 1;
+
+    if (elapsedDays > 0) {
+      for (const pos of st.positions) {
+        const carry = calculateDailyCarryCost(pos, elapsedDays, st.feeConfig);
+        if (carry > 0) {
+          pos.carryCostTWD += carry;
+          st.cashTWD = Math.max(0, st.cashTWD - carry);
+          st.totals.totalCarryCostTWD += carry;
+        }
+      }
+    }
+
+    if (session === 'tw') {
+      for (const dt of [...st.positions.filter((p) => p.instrumentType === 'tw_daytrade')]) {
+        closePosition(st, dt.id, {
+          forced: true,
+          conclusion: `當沖收盤強制結算：${dt.symbol} ${dt.name}`,
+          rationale: '台股當沖依規於下午場收盤結算，適用當沖證交稅減半 0.15%。',
+        });
+      }
+    }
+
+    const qMap = Object.fromEntries(st.quotes.map((q) => [q.symbol, q]));
+    for (const pos of [...st.positions]) {
+      if (!pos.liquidationPrice) continue;
+      const p = qMap[pos.symbol]?.price;
+      if (p && ((pos.side === 'long' && p <= pos.liquidationPrice) || (pos.side === 'short' && p >= pos.liquidationPrice))) {
+        closePosition(st, pos.id, {
+          forced: true,
+          conclusion: `觸發維持率追繳線：${pos.symbol} ${pos.name}`,
+          rationale: `真實收盤價 ${p} 觸及維持率 130% 追繳價 ${pos.liquidationPrice}，強制平倉結算。`,
+        });
+      }
+    }
+
+    const summary = recordEquityPoint(st, `${date.slice(5)} ${SESSION_META[session].short}結算`);
+    st.lastMood = summary.totalPnlTWD > 0 ? 'profit' : summary.totalPnlTWD < 0 ? 'loss' : 'idle';
+    return summary;
+  }
+
+  // =========================================================================
+  // STATE & PIXEL-ART ROOM CANVAS
+  // =========================================================================
+  const STORAGE_KEY = 'mimikyu_trading_room_state_v2';
+  let state = loadState();
+  let activeTab = 'live';
+  let activeMarketFilter = state.currentSession;
+  let activeJournalFilter = 'all';
+  let previewMoodOverride = null;
+  let speechText = '嗨！我是偽裝成皮卡丘的謎擬Q操盤手～專注台股與夜盤，100萬空手就緒！';
+  let isAnalyzingAnim = false;
+  let colorModeUS = false;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.version === 2 && Array.isArray(parsed.quotes)) return parsed;
+      }
+    } catch {}
+    return createInitialState();
+  }
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  const roomCanvas = document.getElementById('roomCanvas');
+  const ctx = roomCanvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  const MIMIKYU_PALETTE = {
+    O: '#241e26', B: '#1c1820', Y: '#f3e5a6', S: '#d6c178',
+    C: '#e86a4a', E: '#2f2726', D: '#1e1924', G: '#fde047', W: '#9c6631', w: '#6b421c',
+  };
+
+  const MIMIKYU_IDLE = [
+    '...BB...............', '..BOOB.........BBB..', '..BYYO........BOOB..', '...OYYO......BYYO...',
+    '...OYYO.....OYYO....', '....OYYOOOOOYYO.....', '....OYYYYYYYYYO.....', '...OYYYYYYYYYYYO....',
+    '...OYYEYYYYYEYYO....', '...OYCCYYYYYCCYO....', '...OYYYEEEEEYYYO....', '....OYYYYYYYYYO.....',
+    '.....OOSSSSSOO...WW.', '....OYYDDDDDYYO.WwW.', '...OYYDDGDDGDYYOWw..', '...OYYDDDDDDDYYOw...',
+    '..OYYYSSSSSSSYYYw...', '..OYYYYYYYYYYYYYO...', '..OYYSOYYSOYYSOYO...', '..O.O..O.O..O.O.O...',
+  ];
+
+  const MIMIKYU_SWEAT = [
+    '....................', '..BB................', '.BOOB...............', '..OYYO.......BBBB...',
+    '...OYYO.....BYYYYB..', '....OYYOOOOOYYOOOB..', '....OYYYYYYYYYO.....', '...OYYYYYYYYYYYO....',
+    '...OYYEYYYYYEYYO....', '...OYCCYYYYYCCYO....', '...OYYYYEEEEYYYO....', '....OYYYYYYYYYO.....',
+    '.....OOSSSSSOO...WW.', '....OYYDDDDDYYO.WwW.', '...OYYDDGDDGDYYOWw..', '...OYYDDDDDDDYYOw...',
+    '..OYYYSSSSSSSYYYw...', '..OYYYYYYYYYYYYYO...', '..OYYSOYYSOYYSOYO...', '..O.O..O.O..O.O.O...',
+  ];
+
+  function drawSprite(targetCtx, sprite, x, y, scale, paletteOverride = {}) {
+    const pal = { ...MIMIKYU_PALETTE, ...paletteOverride };
+    for (let r = 0; r < sprite.length; r++) {
+      for (let c = 0; c < sprite[r].length; c++) {
+        const ch = sprite[r][c];
+        if (ch === '.' || !pal[ch]) continue;
+        targetCtx.fillStyle = pal[ch];
+        targetCtx.fillRect(Math.round(x + c * scale), Math.round(y + r * scale), scale, scale);
+      }
+    }
+  }
+
+  (function drawMiniIcon() {
+    const mc = document.getElementById('miniIconCanvas');
+    const mctx = mc.getContext('2d');
+    mctx.imageSmoothingEnabled = false;
+    drawSprite(mctx, MIMIKYU_IDLE, 2, 2, 1);
+  })();
+
+  const monitorSeries = Array.from({ length: 6 }, () => {
+    const arr = [];
+    let v = 50;
+    for (let k = 0; k < 24; k++) { v = Math.max(18, Math.min(82, v + (Math.random() - 0.5) * 12)); arr.push(v); }
+    return { values: arr };
+  });
+
+  const particles = [];
+  let frameTick = 0;
+  let tickerOffset = 0;
+
+  function getActiveMood() {
+    if (isAnalyzingAnim) return 'analyzing';
+    if (previewMoodOverride) return previewMoodOverride;
+    const s = computeSummary(state);
+    if (s.totalPnlTWD > 0) return 'profit';
+    if (s.totalPnlTWD < 0) return 'loss';
+    return state.lastMood === 'hold' ? 'hold' : 'idle';
+  }
+
+  function spawnParticles(mood) {
+    if (mood === 'profit' && frameTick % 6 === 0) {
+      const colors = ['#fde047', '#fb7185', '#34d399', '#fbbf24', '#ffffff'];
+      particles.push({ type: 'coin', x: 320 + (Math.random() - 0.5) * 90, y: 138, vx: (Math.random() - 0.5) * 2.4, vy: -2.2 - Math.random() * 2.0, color: colors[Math.floor(Math.random() * colors.length)], life: 42 });
+    } else if (mood === 'loss' && frameTick % 10 === 0) {
+      particles.push({ type: 'sweat', x: 294 + (Math.random() > 0.5 ? 46 : 4) + (Math.random() - 0.5) * 10, y: 122 + Math.random() * 14, vx: (Math.random() - 0.5) * 0.4, vy: 1.1 + Math.random() * 0.8, color: '#38bdf8', life: 32 });
+    } else if (mood === 'analyzing' && frameTick % 5 === 0) {
+      particles.push({ type: 'spark', x: 260 + Math.random() * 120, y: 55 + Math.random() * 75, vx: (Math.random() - 0.5) * 1.2, vy: -0.8 - Math.random(), color: '#22d3ee', life: 24 });
+    }
+  }
+
+  function renderRoomFrame() {
+    frameTick++;
+    const mood = getActiveMood();
+    const summary = computeSummary(state);
+    const sess = state.currentSession;
+
+    if (frameTick % 28 === 0) {
+      monitorSeries.forEach((m) => {
+        const last = m.values[m.values.length - 1];
+        const next = Math.max(15, Math.min(85, last + (Math.random() - 0.5) * 10));
+        m.values.shift();
+        m.values.push(next);
+      });
+    }
+
+    // Wall (Daylight for TW afternoon / Starry night for Night session)
+    ctx.fillStyle = sess === 'tw' ? '#1e2436' : '#121524';
+    ctx.fillRect(0, 0, 640, 175);
+    ctx.fillStyle = sess === 'tw' ? '#282f45' : '#1a1f33';
+    ctx.fillRect(0, 120, 640, 65);
+    ctx.fillStyle = '#3b2f2f';
+    ctx.fillRect(0, 172, 640, 6);
+    ctx.fillStyle = 'rgba(255,255,255,0.03)';
+    for (let x = 0; x < 640; x += 32) ctx.fillRect(x, 0, 2, 172);
+
+    // Left Window
+    ctx.fillStyle = '#3a3347';
+    ctx.fillRect(16, 20, 74, 86);
+    ctx.fillStyle = sess === 'tw' ? '#38bdf8' : '#0f172a';
+    ctx.fillRect(20, 24, 66, 78);
+    if (sess === 'tw') {
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(62, 32, 14, 14);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(26, 48, 24, 8);
+      ctx.fillRect(30, 44, 14, 4);
+    } else {
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(62, 32, 12, 12);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(66, 32, 8, 8);
+      ctx.fillStyle = '#ffffff';
+      if (Math.floor(frameTick / 20) % 2 === 0) ctx.fillRect(30, 36, 2, 2);
+      ctx.fillRect(46, 52, 2, 2);
+      ctx.fillRect(28, 68, 2, 2);
+      ctx.fillRect(70, 66, 2, 2);
+    }
+    ctx.fillStyle = '#3a3347';
+    ctx.fillRect(51, 24, 4, 78);
+    ctx.fillRect(20, 60, 66, 4);
+
+    // Clock & Plant
+    ctx.fillStyle = '#2d293e';
+    ctx.fillRect(548, 22, 76, 34);
+    ctx.fillStyle = '#0b101b';
+    ctx.fillRect(552, 26, 68, 26);
+    ctx.fillStyle = sess === 'tw' ? '#fbbf24' : '#60a5fa';
+    ctx.font = 'bold 10px monospace';
+    ctx.fillText(sess === 'tw' ? 'TW 13:30' : 'NIGHT 22:00', 555, 38);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(state.currentDate.slice(5) + ' ' + getWeekdayZh(state.currentDate), 555, 49);
+
+    ctx.fillStyle = '#6b4226'; ctx.fillRect(566, 136, 32, 8);
+    ctx.fillStyle = '#b45309'; ctx.fillRect(574, 118, 16, 18);
+    ctx.fillStyle = '#16a34a'; ctx.fillRect(578, 102, 8, 16); ctx.fillRect(570, 108, 8, 8); ctx.fillRect(586, 106, 8, 8);
+    ctx.fillStyle = '#4ade80'; ctx.fillRect(580, 96, 4, 8);
+
+    // Scrolling LED Ticker Bar (Strictly TW + Night quotes)
+    ctx.fillStyle = '#0a0e17';
+    ctx.fillRect(108, 12, 424, 18);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(108, 12, 424, 18);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(110, 13, 420, 16);
+    ctx.clip();
+    tickerOffset = (tickerOffset + 0.7) % 620;
+    const q2330 = state.quotes.find((q) => q.symbol === '2330');
+    const q0050 = state.quotes.find((q) => q.symbol === '0050');
+    const qMxf = state.quotes.find((q) => q.symbol === 'MXF');
+    const qNvda = state.quotes.find((q) => q.symbol === 'NVDA');
+    const qAapl = state.quotes.find((q) => q.symbol === 'AAPL');
+    const qSpy = state.quotes.find((q) => q.symbol === 'SPY');
+    const tickerStr = `TAIEX ${state.macro.taiex.toLocaleString()} (${state.macro.taiexChangePct >= 0 ? '+' : ''}${state.macro.taiexChangePct}%)  ★  2330 ${q2330?.price}  ★  0050 ${q0050?.price}  ★  MXF ${qMxf?.price}  ★  NVDA $${qNvda?.price}  ★  AAPL $${qAapl?.price}  ★  SPY $${qSpy?.price}  ★  USD/TWD ${state.macro.usdTwd}   `;
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 10px monospace';
+    ctx.fillText(tickerStr, 114 - tickerOffset, 24);
+    ctx.fillText(tickerStr, 114 - tickerOffset + 620, 24);
+    ctx.restore();
+
+    // 6-Monitor Screen Wall (TW + Night only)
+    const upColor = colorModeUS ? '#22c55e' : '#fb7185';
+    const downColor = colorModeUS ? '#fb7185' : '#22c55e';
+    const monitorLabels = [
+      { title: 'TAIEX', val: state.macro.taiex.toLocaleString(), up: state.macro.taiexChangePct >= 0 },
+      { title: '2330 TSMC', val: String(q2330?.price), up: (q2330?.price ?? 0) >= (q2330?.prevClose ?? 0) },
+      { title: '0050 ETF', val: String(q0050?.price), up: (q0050?.price ?? 0) >= (q0050?.prevClose ?? 0) },
+      { title: 'MXF 夜盤', val: String(qMxf?.price), up: (qMxf?.price ?? 0) >= (qMxf?.prevClose ?? 0) },
+      { title: 'NVDA US', val: '$' + qNvda?.price, up: (qNvda?.price ?? 0) >= (qNvda?.prevClose ?? 0) },
+      { title: '總損益 P&L', val: (summary.totalPnlTWD >= 0 ? '+' : '') + (summary.totalPnlTWD / 1000).toFixed(1) + 'K', up: summary.totalPnlTWD >= 0 },
+    ];
+
+    const startX = 112, startY = 36, monW = 134, monH = 58, gapX = 8, gapY = 8;
+    for (let i = 0; i < 6; i++) {
+      const col = i % 3, row = Math.floor(i / 3);
+      const mx = startX + col * (monW + gapX), my = startY + row * (monH + gapY);
+      const info = monitorLabels[i], vals = monitorSeries[i].values;
+
+      ctx.fillStyle = '#2a3042'; ctx.fillRect(mx, my, monW, monH);
+      ctx.fillStyle = '#0b1220'; ctx.fillRect(mx + 3, my + 3, monW - 6, monH - 6);
+      ctx.fillStyle = 'rgba(255,255,255,0.03)';
+      for (let sy = my + 4; sy < my + monH - 4; sy += 4) ctx.fillRect(mx + 3, sy, monW - 6, 1);
+
+      ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 9px monospace'; ctx.fillText(info.title, mx + 7, my + 14);
+      ctx.fillStyle = info.up ? upColor : downColor; ctx.font = 'bold 10px monospace'; ctx.fillText(info.val, mx + 68, my + 14);
+
+      for (let k = 0; k < vals.length; k++) {
+        const bx = mx + 7 + k * 5;
+        const h = Math.max(3, Math.round((vals[k] / 100) * 32));
+        ctx.fillStyle = (k > 0 && vals[k] >= vals[k - 1]) ? upColor : downColor;
+        ctx.fillRect(bx, my + monH - 7 - h, 3, h);
+      }
+
+      if (mood === 'analyzing') {
+        const scanX = mx + 3 + ((frameTick * 4 + i * 25) % (monW - 10));
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.55)';
+        ctx.fillRect(scanX, my + 3, 4, monH - 6);
+      }
+      if (i === 5 && (mood === 'profit' || mood === 'loss')) {
+        ctx.strokeStyle = mood === 'profit' ? '#fde047' : '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(mx + 1, my + 1, monW - 2, monH - 2);
+      }
+    }
+
+    // Desk
+    ctx.fillStyle = '#5c4033'; ctx.fillRect(0, 178, 640, 14);
+    ctx.fillStyle = '#422c22'; ctx.fillRect(0, 192, 640, 58);
+    ctx.fillStyle = '#7c5846'; ctx.fillRect(0, 178, 640, 3);
+    ctx.fillStyle = '#1f2937'; ctx.fillRect(190, 184, 260, 44);
+    ctx.fillStyle = '#334155'; ctx.fillRect(194, 188, 252, 36);
+
+    // Coffee Mug
+    ctx.fillStyle = '#f8fafc'; ctx.fillRect(136, 172, 18, 20);
+    ctx.fillStyle = '#cbd5e1'; ctx.fillRect(154, 176, 5, 10);
+    ctx.fillStyle = '#78350f'; ctx.fillRect(139, 174, 12, 4);
+    const steamY = (frameTick % 24) / 3;
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillRect(141, 166 - steamY, 2, 4); ctx.fillRect(147, 162 - steamY, 2, 4);
+
+    // Nameplate
+    ctx.fillStyle = '#d97706'; ctx.fillRect(466, 186, 86, 18);
+    ctx.fillStyle = '#1e1b4b'; ctx.fillRect(468, 188, 82, 14);
+    ctx.fillStyle = '#fde047'; ctx.font = 'bold 9px monospace'; ctx.fillText('MIMIKYU AI', 478, 198);
+
+    // Mimikyu Sprite
+    const scale = 3;
+    let mx = 290, my = 128, sprite = MIMIKYU_IDLE, palOverride = {};
+    if (mood === 'profit') {
+      const bounce = Math.abs(Math.sin(frameTick * 0.2)) * 24;
+      my = 128 - bounce;
+      const shW = Math.max(24, 52 - bounce);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(320 - shW / 2, 186, shW, 6);
+      palOverride = { G: '#fffbeb' };
+    } else if (mood === 'loss') {
+      sprite = MIMIKYU_SWEAT;
+      mx = 290 + Math.sin(frameTick * 0.9) * 2.5;
+      my = 131;
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(294, 186, 52, 6);
+      ctx.fillStyle = '#475569'; ctx.fillRect(300, 102, 40, 10); ctx.fillRect(306, 97, 26, 6);
+      ctx.fillStyle = '#38bdf8';
+      const ro = frameTick % 12;
+      ctx.fillRect(308, 113 + ro, 2, 5); ctx.fillRect(320, 115 + ((ro + 6) % 12), 2, 5); ctx.fillRect(332, 113 + ((ro + 3) % 12), 2, 5);
+    } else if (mood === 'analyzing') {
+      my = 128 + Math.sin(frameTick * 0.35) * 2;
+      ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(294, 186, 52, 6);
+      palOverride = { G: '#22d3ee' };
+    } else {
+      my = 128 + Math.round(Math.sin(frameTick * 0.08) * 1.5);
+      ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(294, 186, 52, 6);
+      if (frameTick % 180 > 172) palOverride = { G: '#1e1924' };
+    }
+
+    drawSprite(ctx, sprite, mx, my, scale, palOverride);
+
+    if (mood === 'hold') {
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(mx + 56, my + 24, 34, 16);
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2; ctx.strokeRect(mx + 56, my + 24, 34, 16);
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 9px monospace'; ctx.fillText('觀望', mx + 64, my + 35);
+    }
+
+    // Keyboard
+    ctx.fillStyle = '#111827'; ctx.fillRect(246, 196, 148, 22);
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 14; c++) {
+        const activeKey = (mood === 'analyzing' || frameTick % 25 < 6) && ((frameTick + r * 7 + c * 3) % 19 === 0);
+        ctx.fillStyle = activeKey ? (mood === 'profit' ? '#fde047' : '#38bdf8') : '#4b5563';
+        ctx.fillRect(252 + c * 10, 199 + r * 6, 7, 4);
+      }
+    }
+
+    spawnParticles(mood);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx; p.y += p.vy;
+      if (p.type === 'coin') p.vy += 0.12;
+      if (--p.life <= 0) { particles.splice(i, 1); continue; }
+      ctx.fillStyle = p.color;
+      if (p.type === 'sweat') {
+        ctx.fillRect(Math.round(p.x), Math.round(p.y), 4, 6);
+        ctx.fillStyle = '#e0f2fe'; ctx.fillRect(Math.round(p.x + 1), Math.round(p.y + 1), 1, 2);
+      } else ctx.fillRect(Math.round(p.x), Math.round(p.y), 4, 4);
+    }
+
+    // Speech Bubble
+    const shortMsg = speechText.length > 34 ? speechText.slice(0, 34) + '…' : speechText;
+    ctx.font = 'bold 11px sans-serif';
+    const bw = Math.min(390, Math.max(150, ctx.measureText(shortMsg).width + 20));
+    const bx = Math.max(10, Math.min(630 - bw, 320 - bw / 2)), by = 104;
+    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(bx + 2, by + 2, bw, 22);
+    ctx.fillStyle = '#fffbeb'; ctx.fillRect(bx, by, bw, 22);
+    ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, 22);
+    ctx.fillStyle = '#1e1b4b'; ctx.fillText(shortMsg, bx + 10, by + 15);
+
+    requestAnimationFrame(renderRoomFrame);
+  }
+
+  roomCanvas.addEventListener('click', () => {
+    const s = computeSummary(state);
+    const quips = s.totalPnlTWD > 0
+      ? ['謎擬Q開心跳耀中！紀律執行果然最讚！✨', '不要偷看布底下啦～看台股跟夜盤績效就好！💰']
+      : s.totalPnlTWD < 0
+      ? ['流汗中…別怕，嚴守停損線保護本金！💦', '回檔是長期交易必經過程，冷靜看法人籌碼！']
+      : ['100萬子彈全數上膛，專心盯台股與夜盤！', '我們不造假未來走勢，每天收盤依真實行情結算！'];
+    speechText = quips[Math.floor(Math.random() * quips.length)];
+  });
+
+  // =========================================================================
+  // EQUITY CURVE CANVAS CHART
+  // =========================================================================
+  const eqCanvas = document.getElementById('equityChartCanvas');
+  let chartPointsMeta = [];
+
+  function drawEquityChart(hoverIdx = -1) {
+    const ectx = eqCanvas.getContext('2d');
+    const W = eqCanvas.width, H = eqCanvas.height;
+    const cs = getComputedStyle(document.documentElement);
+    const bg = cs.getPropertyValue('--card').trim() || '#111827';
+    const fg = cs.getPropertyValue('--foreground').trim() || '#f8fafc';
+    const muted = cs.getPropertyValue('--muted-foreground').trim() || '#94a3b8';
+    const border = cs.getPropertyValue('--border').trim() || '#334155';
+    const upCol = colorModeUS ? '#10b981' : '#e11d48';
+    const downCol = colorModeUS ? '#e11d48' : '#10b981';
+
+    ectx.clearRect(0, 0, W, H);
+    ectx.fillStyle = bg; ectx.fillRect(0, 0, W, H);
+
+    const data = state.equityCurve;
+    const pad = { top: 26, right: 24, bottom: 52, left: 82 };
+    const plotW = W - pad.left - pad.right, plotH = H - pad.top - pad.bottom;
+    const vals = data.map((d) => d.equityTWD);
+    const minV = Math.min(950000, ...vals) * 0.99;
+    const maxV = Math.max(1050000, ...vals) * 1.01;
+    const span = Math.max(10000, maxV - minV);
+
+    const xOf = (i) => pad.left + (data.length <= 1 ? plotW / 2 : (i / (data.length - 1)) * plotW);
+    const yOf = (v) => pad.top + ((maxV - v) / span) * plotH;
+
+    ectx.strokeStyle = border; ectx.lineWidth = 1; ectx.font = '12px monospace'; ectx.fillStyle = muted;
+    for (let k = 0; k <= 4; k++) {
+      const v = minV + (span * k) / 4, y = yOf(v);
+      ectx.beginPath(); ectx.moveTo(pad.left, y); ectx.lineTo(W - pad.right, y); ectx.stroke();
+      ectx.fillText('NT$' + Math.round(v / 1000).toLocaleString() + 'K', 8, y + 4);
+    }
+
+    const baseY = yOf(1000000);
+    ectx.save(); ectx.setLineDash([6, 4]); ectx.strokeStyle = muted;
+    ectx.beginPath(); ectx.moveTo(pad.left, baseY); ectx.lineTo(W - pad.right, baseY); ectx.stroke();
+    ectx.restore();
+    ectx.fillStyle = muted; ectx.fillText('100萬基準', W - pad.right - 66, baseY - 6);
+
+    const latest = data[data.length - 1]?.equityTWD ?? 1000000;
+    const lineCol = latest >= 1000000 ? upCol : downCol;
+    chartPointsMeta = data.map((d, i) => ({ x: xOf(i), y: yOf(d.equityTWD), d }));
+
+    if (chartPointsMeta.length >= 2) {
+      ectx.beginPath();
+      ectx.moveTo(chartPointsMeta[0].x, baseY);
+      chartPointsMeta.forEach((p) => ectx.lineTo(p.x, p.y));
+      ectx.lineTo(chartPointsMeta[chartPointsMeta.length - 1].x, baseY);
+      ectx.closePath();
+      ectx.fillStyle = latest >= 1000000 ? (colorModeUS ? 'rgba(16,185,129,0.14)' : 'rgba(225,29,72,0.14)') : (colorModeUS ? 'rgba(225,29,72,0.14)' : 'rgba(16,185,129,0.14)');
+      ectx.fill();
+
+      ectx.beginPath();
+      chartPointsMeta.forEach((p, i) => (i === 0 ? ectx.moveTo(p.x, p.y) : ectx.lineTo(p.x, p.y)));
+      ectx.strokeStyle = lineCol; ectx.lineWidth = 2.5; ectx.stroke();
+    }
+
+    ectx.fillStyle = muted; ectx.font = '12px monospace';
+    const step = Math.max(1, Math.floor(data.length / 6));
+    for (let i = 0; i < data.length; i += step) {
+      ectx.fillText(data[i].label, Math.max(pad.left, Math.min(W - 95, xOf(i) - 24)), H - 10);
+    }
+
+    const hi = hoverIdx >= 0 && hoverIdx < chartPointsMeta.length ? hoverIdx : chartPointsMeta.length - 1;
+    const hp = chartPointsMeta[hi];
+    if (hp) {
+      ectx.strokeStyle = muted; ectx.lineWidth = 1;
+      ectx.beginPath(); ectx.moveTo(hp.x, pad.top); ectx.lineTo(hp.x, H - pad.bottom); ectx.stroke();
+      ectx.fillStyle = lineCol; ectx.beginPath(); ectx.arc(hp.x, hp.y, 5, 0, Math.PI * 2); ectx.fill();
+      ectx.strokeStyle = fg; ectx.lineWidth = 1.5; ectx.stroke();
+
+      const diff = hp.d.equityTWD - 1000000;
+      document.getElementById('curveHoverInfo').textContent =
+        `${hp.d.label}｜總資產 NT$${hp.d.equityTWD.toLocaleString()} (${diff >= 0 ? '+' : ''}${((diff / 1000000) * 100).toFixed(2)}%)｜回撤 ${hp.d.drawdownPct}%`;
+    }
+  }
+
+  eqCanvas.addEventListener('mousemove', (e) => {
+    if (!chartPointsMeta.length) return;
+    const rect = eqCanvas.getBoundingClientRect();
+    const rx = ((e.clientX - rect.left) / rect.width) * eqCanvas.width;
+    let closest = 0, bestDist = Infinity;
+    chartPointsMeta.forEach((p, i) => { const dist = Math.abs(p.x - rx); if (dist < bestDist) { bestDist = dist; closest = i; } });
+    drawEquityChart(closest);
+  });
+  window.addEventListener('themechange', () => drawEquityChart());
+
+  // =========================================================================
+  // DOM RENDERING
+  // =========================================================================
+  const fmtTWD = (n) => `${n < 0 ? '-' : ''}NT$${Math.abs(Math.round(n)).toLocaleString()}`;
+  const fmtSignedTWD = (n) => `${n > 0 ? '+' : n < 0 ? '-' : ''}NT$${Math.abs(Math.round(n)).toLocaleString()}`;
+  const pnlClass = (n) => (n > 0 ? 'tw-up' : n < 0 ? 'tw-down' : 'text-[var(--muted-foreground)]');
+
+  function renderAll() {
+    const s = computeSummary(state);
+    const weekend = isWeekend(state.currentDate);
+
+    document.getElementById('dateDisplay').textContent = `${state.currentDate} (${getWeekdayZh(state.currentDate)})`;
+    document.getElementById('settleCountDisplay').textContent = state.settlementCount;
+    document.getElementById('sessionBadge').textContent = weekend ? '週末休市' : SESSION_META[state.currentSession].name;
+    document.getElementById('dataSourceDisplay').textContent = state.macro.dataSource;
+
+    const q2330 = state.quotes.find((q) => q.symbol === '2330');
+    document.getElementById('taiexBanner').textContent = state.macro.taiex.toLocaleString();
+    document.getElementById('tsmcBanner').textContent = (q2330?.price || 0).toLocaleString();
+    document.getElementById('fxBanner').textContent = state.macro.usdTwd.toFixed(2);
+
+    document.getElementById('switchTwBtn').className = 'pixel-btn px-2.5 py-1.5 ' + (state.currentSession === 'tw' ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-bold' : 'bg-[var(--card)]');
+    document.getElementById('switchNightBtn').className = 'pixel-btn px-2.5 py-1.5 ' + (state.currentSession === 'night' ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-bold' : 'bg-[var(--card)]');
+
+    const mood = getActiveMood();
+    const moodLabel = mood === 'profit' ? '🎉 賺錢慶祝跳躍中！' : mood === 'loss' ? '💦 帳面虧損流汗戒備中' : mood === 'analyzing' ? '🧠 五維 AI 掃描分析中…' : mood === 'hold' ? '☕ 理性觀望不交易' : '👀 空手盯盤待命（無持股）';
+    document.getElementById('mimikyuStatusPill').textContent = `狀態：${moodLabel}`;
+
+    document.getElementById('kpiEquity').textContent = fmtTWD(s.totalEquityTWD);
+    document.getElementById('kpiReturnBadge').textContent = `${s.totalReturnPct >= 0 ? '+' : ''}${s.totalReturnPct.toFixed(2)}%`;
+    document.getElementById('kpiReturnBadge').className = 'font-mono font-bold ' + pnlClass(s.totalPnlTWD);
+    document.getElementById('kpiTotalPnl').textContent = fmtSignedTWD(s.totalPnlTWD);
+    document.getElementById('kpiTotalPnl').className = 'font-semibold ' + pnlClass(s.totalPnlTWD);
+
+    document.getElementById('kpiCash').textContent = fmtTWD(s.cashTWD);
+    document.getElementById('kpiLocked').textContent = fmtTWD(s.lockedMarginTWD);
+    document.getElementById('kpiPosCount').textContent = `${s.enrichedPositions.length} 部位`;
+
+    document.getElementById('kpiUnrealized').textContent = fmtSignedTWD(s.unrealizedPnlTWD);
+    document.getElementById('kpiUnrealized').className = 'text-lg sm:text-xl font-bold font-mono tabular mt-1 ' + pnlClass(s.unrealizedPnlTWD);
+    document.getElementById('kpiRealized').textContent = fmtSignedTWD(s.realizedPnlTWD);
+    document.getElementById('kpiRealized').className = 'font-semibold ' + pnlClass(s.realizedPnlTWD);
+
+    document.getElementById('kpiWinRate').textContent = s.winRatePct === null ? '--%' : `${s.winRatePct}%`;
+    document.getElementById('kpiMdd').textContent = `MDD -${s.maxDrawdownPct.toFixed(1)}%`;
+    document.getElementById('kpiFriction').textContent = fmtTWD(s.totalFrictionTWD);
+
+    document.getElementById('tabPosBadge').textContent = s.enrichedPositions.length;
+    document.getElementById('tabJrBadge').textContent = state.journal.length;
+
+    renderAIAnalysisCard();
+    renderQuotesTable();
+    renderPositions(s);
+    renderJournal();
+    renderStats(s);
+    if (activeTab === 'curve') drawEquityChart();
+  }
+
+  function renderAIAnalysisCard() {
+    const report = state.lastAnalysis || buildFivePillarReport(state.quotes, state.macro, state.currentSession);
+    const badge = document.getElementById('aiScoreBadge');
+    const sc = report.compositeScore;
+    badge.textContent = `綜合評分 ${sc >= 0 ? '+' : ''}${sc} (${sc >= 15 ? '偏多' : sc <= -15 ? '偏空' : '中性觀望'})`;
+    badge.className = 'text-xs font-mono font-bold px-2 py-0.5 ' + (sc >= 15 ? 'badge-up' : sc <= -15 ? 'badge-down' : 'border border-[var(--border)] text-[var(--muted-foreground)]');
+
+    document.getElementById('aiPillarsContainer').innerHTML = Object.values(report.pillars).map((p) => {
+      const pct = Math.max(4, Math.min(100, Math.round((p.score + 100) / 2)));
+      const barColor = p.score >= 12 ? (colorModeUS ? '#10b981' : '#e11d48') : p.score <= -12 ? (colorModeUS ? '#e11d48' : '#10b981') : '#f59e0b';
+      return `
+        <div class="space-y-1">
+          <div class="flex items-center justify-between font-mono">
+            <span class="font-bold">${p.label}</span>
+            <span class="${pnlClass(p.score)} font-bold">${p.score >= 0 ? '+' : ''}${p.score}</span>
+          </div>
+          <div class="w-full h-2 bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+            <div style="width:${pct}%; background:${barColor}; height:100%;"></div>
+          </div>
+          <p class="text-[var(--muted-foreground)] leading-snug">${p.summary}</p>
+        </div>`;
+    }).join('');
+
+    const latestJr = state.journal[0];
+    if (latestJr) {
+      document.getElementById('aiConclusionText').textContent = latestJr.conclusion;
+      document.getElementById('aiRationaleText').textContent = latestJr.rationale;
+    }
+  }
+
+  function renderQuotesTable() {
+    const m = state.macro;
+    document.getElementById('macroStrip').innerHTML = `
+      <div class="p-2 bg-[var(--background)] border border-[var(--border)]">
+        <div class="text-[var(--muted-foreground)]">加權指數</div>
+        <div class="font-bold ${pnlClass(m.taiexChangePct)}">${m.taiex.toLocaleString()} (${m.taiexChangePct >= 0 ? '+' : ''}${m.taiexChangePct}%)</div>
+      </div>
+      <div class="p-2 bg-[var(--background)] border border-[var(--border)]">
+        <div class="text-[var(--muted-foreground)]">外資買賣超</div>
+        <div class="font-bold ${pnlClass(m.foreignNetBillion)}">${m.foreignNetBillion >= 0 ? '+' : ''}${m.foreignNetBillion}億</div>
+      </div>
+      <div class="p-2 bg-[var(--background)] border border-[var(--border)]">
+        <div class="text-[var(--muted-foreground)]">VIX / 匯率</div>
+        <div class="font-bold">${m.vix} / ${m.usdTwd}</div>
+      </div>
+      <div class="p-2 bg-[var(--background)] border border-[var(--border)]">
+        <div class="text-[var(--muted-foreground)]">選擇權 P/C Ratio</div>
+        <div class="font-bold">${m.putCallRatio}%</div>
+      </div>`;
+
+    const list = state.quotes.filter((q) => q.session === activeMarketFilter);
+    document.getElementById('quotesTableBody').innerHTML = list.map((q) => {
+      const chgPct = ((q.price - q.prevClose) / q.prevClose) * 100;
+      const prefix = q.currency === 'USD' ? '$' : '';
+      const suffix = q.currency === 'PTS' ? ' 點' : '';
+      return `
+        <tr class="hover:bg-[var(--background)]">
+          <td class="py-2 pr-2"><div class="font-bold text-[var(--foreground)]">${q.symbol}</div><div class="text-[var(--muted-foreground)]">${q.name}</div></td>
+          <td class="py-2 px-2"><span class="px-1.5 py-0.5 border border-[var(--border)] text-[var(--muted-foreground)]">${q.category}</span></td>
+          <td class="py-2 px-2 text-right font-bold">${prefix}${q.price.toLocaleString()}${suffix}</td>
+          <td class="py-2 px-2 text-right font-bold ${pnlClass(chgPct)}">${chgPct >= 0 ? '▲+' : '▼'}${chgPct.toFixed(2)}%</td>
+          <td class="py-2 px-2 text-right">${q.rsi}</td>
+          <td class="py-2 pl-2 text-right whitespace-nowrap">
+            <button data-ai-sym="${q.symbol}" class="ai-sym-btn px-2 py-1 border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)]">AI分析</button>
+            <button data-buy-sym="${q.symbol}" class="buy-sym-btn px-2 py-1 border border-[var(--border)] bg-[var(--background)] ml-1">下單</button>
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  function renderPositions(s) {
+    document.getElementById('posExposure').textContent = fmtTWD(s.grossExposureTWD);
+    document.getElementById('posLocked').textContent = fmtTWD(s.lockedMarginTWD);
+    const wrap = document.getElementById('positionsContainer');
+    if (!s.enrichedPositions.length) {
+      wrap.innerHTML = `<div class="py-10 text-center space-y-2 text-xs text-[var(--muted-foreground)]"><div class="text-base font-bold text-[var(--foreground)]">目前空手無持股（100% 現金待命）</div><p>可用資金 NT$${s.cashTWD.toLocaleString()} 全數停泊於統一新台幣資金池。點擊上方「謎擬Q AI 分析並決策」讓謎擬Q自主進場或觀望！</p></div>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <table class="w-full text-xs font-mono tabular text-left border-collapse">
+        <thead>
+          <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+            <th class="py-2 pr-2">標的 / 模式</th><th class="py-2 px-2">方向</th><th class="py-2 px-2 text-right">數量</th>
+            <th class="py-2 px-2 text-right">成本 / 現價</th><th class="py-2 px-2 text-right">保證金 / 追繳線</th>
+            <th class="py-2 px-2 text-right">未實現損益</th><th class="py-2 pl-2 text-right">結算</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[var(--border)]">
+          ${s.enrichedPositions.map((p) => `
+            <tr>
+              <td class="py-2.5 pr-2"><div class="font-bold text-[var(--foreground)]">${p.symbol} ${p.name}</div><div class="text-[var(--muted-foreground)]">${SESSION_META[p.session].short} · ${TYPE_LABELS[p.instrumentType]}</div></td>
+              <td class="py-2.5 px-2"><span class="px-1.5 py-0.5 font-bold ${p.side === 'long' ? 'badge-up' : 'badge-down'}">${p.side === 'long' ? '多' : '空'}</span></td>
+              <td class="py-2.5 px-2 text-right">${p.qty}</td>
+              <td class="py-2.5 px-2 text-right"><div>${p.entryPrice.toLocaleString()}</div><div class="font-bold">${p.currentPrice.toLocaleString()}</div></td>
+              <td class="py-2.5 px-2 text-right"><div>${fmtTWD(p.marginLockedTWD)}</div><div class="text-[var(--muted-foreground)]">${p.liquidationPrice ? '追繳 ' + p.liquidationPrice : '無追繳線'}</div></td>
+              <td class="py-2.5 px-2 text-right"><div class="font-bold ${pnlClass(p.unrealizedPnlTWD)}">${fmtSignedTWD(p.unrealizedPnlTWD)} (${p.roiPct >= 0 ? '+' : ''}${p.roiPct}%)</div><div class="text-[var(--muted-foreground)]">預估平倉費稅 ${fmtTWD(p.estCloseCostTWD)}</div></td>
+              <td class="py-2.5 pl-2 text-right"><button data-close-pos="${p.id}" class="close-pos-btn pixel-btn px-2.5 py-1 bg-[var(--background)] font-bold">平倉結算</button></td>
+            </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  function renderJournal() {
+    const list = state.journal.filter((j) => {
+      if (activeJournalFilter === 'all') return true;
+      if (activeJournalFilter === 'HOLD_NO_TRADE') return j.action === 'HOLD_NO_TRADE';
+      return j.session === activeJournalFilter;
+    });
+    const wrap = document.getElementById('journalList');
+    if (!list.length) { wrap.innerHTML = `<div class="py-8 text-center text-xs text-[var(--muted-foreground)]">此篩選條件下尚無日記紀錄。</div>`; return; }
+
+    const actionBadge = (j) => {
+      if (j.action === 'OPEN') return `<span class="px-1.5 py-0.5 font-bold ${j.side === 'long' ? 'badge-up' : 'badge-down'}">進場 ${j.side === 'long' ? '作多' : '作空'}</span>`;
+      if (j.action === 'CLOSE' || j.action === 'FORCED_CLOSE') return `<span class="px-1.5 py-0.5 font-bold ${j.realizedPnlTWD >= 0 ? 'badge-up' : 'badge-down'}">${j.action === 'FORCED_CLOSE' ? '強制結算' : '平倉'} ${fmtSignedTWD(j.realizedPnlTWD)}</span>`;
+      if (j.action === 'HOLD_NO_TRADE') return `<span class="px-1.5 py-0.5 border border-[var(--border)] font-bold text-[var(--muted-foreground)]">☕ 觀望不交易</span>`;
+      return `<span class="px-1.5 py-0.5 border border-[var(--border)] font-bold">系統初始化</span>`;
+    };
+
+    wrap.innerHTML = list.slice(0, 80).map((j) => `
+      <article class="p-3 bg-[var(--background)] border border-[var(--border)] space-y-1.5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 font-mono">
+          <div class="flex flex-wrap items-center gap-2"><span class="text-[var(--muted-foreground)]">${j.timestamp}</span>${actionBadge(j)}<span class="font-bold text-[var(--foreground)]">${j.symbol} ${j.name || ''}</span></div>
+          <div class="text-[var(--muted-foreground)] tabular">${j.feeTWD || j.taxTWD ? `費稅：NT$${(j.feeTWD + j.taxTWD).toLocaleString()} · ` : ''}淨值 ${fmtTWD(j.equityAfterTWD)}</div>
+        </div>
+        <div class="font-bold text-[var(--foreground)]">📌 ${j.conclusion}</div>
+        <p class="text-[var(--muted-foreground)] leading-relaxed">${j.rationale}</p>
+        ${j.costBreakdown ? `<div class="font-mono text-[var(--muted-foreground)]">🧾 ${j.costBreakdown}</div>` : ''}
+        ${j.report ? `<details class="pt-1"><summary class="cursor-pointer font-mono text-[var(--primary)]">展開五維 AI 事前分析明細（綜合 ${j.report.compositeScore >= 0 ? '+' : ''}${j.report.compositeScore}）</summary><div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5 pl-2 border-l-2 border-[var(--border)]">${Object.values(j.report.pillars).map((p) => `<div><span class="font-bold font-mono">${p.label}(${p.score >= 0 ? '+' : ''}${p.score})：</span><span class="text-[var(--muted-foreground)]">${p.summary}</span></div>`).join('')}</div></details>` : ''}
+      </article>`).join('');
+  }
+
+  function renderStats(s) {
+    document.getElementById('statsCardsGrid').innerHTML = `
+      <div class="pixel-box bg-[var(--card)] p-3 text-xs"><div class="text-[var(--muted-foreground)]">平倉勝率 (勝 / 敗)</div><div class="text-lg font-bold font-mono mt-1">${s.winRatePct === null ? '--%' : s.winRatePct + '%'}</div><div class="font-mono text-[var(--muted-foreground)]">${s.winCount} 勝 / ${s.lossCount} 敗（觀望 ${s.passCount} 次）</div></div>
+      <div class="pixel-box bg-[var(--card)] p-3 text-xs"><div class="text-[var(--muted-foreground)]">獲利因子 Profit Factor</div><div class="text-lg font-bold font-mono mt-1">${s.profitFactor.toFixed(2)}</div><div class="font-mono text-[var(--muted-foreground)]">總平倉 ${s.closedCount} 筆</div></div>
+      <div class="pixel-box bg-[var(--card)] p-3 text-xs"><div class="text-[var(--muted-foreground)]">平均獲利 / 平均虧損</div><div class="text-sm font-bold font-mono mt-1"><span class="tw-up">${fmtSignedTWD(s.avgWinTWD)}</span> / <span class="tw-down">${fmtSignedTWD(s.avgLossTWD)}</span></div><div class="font-mono text-[var(--muted-foreground)]">最大回撤 -${s.maxDrawdownPct.toFixed(2)}%</div></div>
+      <div class="pixel-box bg-[var(--card)] p-3 text-xs"><div class="text-[var(--muted-foreground)]">累計真實交易成本</div><div class="text-lg font-bold font-mono mt-1">${fmtTWD(s.totalFrictionTWD)}</div><div class="font-mono text-[var(--muted-foreground)]">佔本金 ${((s.totalFrictionTWD / 1000000) * 100).toFixed(2)}%</div></div>`;
+
+    document.getElementById('marketBreakdownBody').innerHTML = s.bySession.map((m) => `
+      <tr><td class="py-2 font-bold">${m.name}</td><td class="py-2 text-right">${m.trades}</td><td class="py-2 text-right">${m.winRatePct === null ? '--' : m.winRatePct + '%'}</td><td class="py-2 text-right font-bold ${pnlClass(m.netPnlTWD)}">${fmtSignedTWD(m.netPnlTWD)}</td><td class="py-2 text-right">${fmtTWD(m.feesAndTaxTWD)}</td></tr>`).join('');
+
+    document.getElementById('frictionBreakdown').innerHTML = `
+      <div class="flex justify-between py-1.5 border-b border-[var(--border)]"><span>券商手續費（含融券借券費、複委託、期權手續費）</span><span class="font-bold">${fmtTWD(s.totalFeesTWD)}</span></div>
+      <div class="flex justify-between py-1.5 border-b border-[var(--border)]"><span>證交稅／當沖減半稅／期交稅／SEC規費</span><span class="font-bold">${fmtTWD(s.totalTaxesTWD)}</span></div>
+      <div class="flex justify-between py-1.5 border-b border-[var(--border)]"><span>台股融資日息（年利率 6.25%）</span><span class="font-bold">${fmtTWD(s.totalCarryCostTWD)}</span></div>
+      <div class="flex justify-between py-1.5 font-bold"><span>合計真實摩擦成本</span><span>${fmtTWD(s.totalFrictionTWD)}</span></div>`;
+  }
+
+  // =========================================================================
+  // MANUAL TICKET & MODALS
+  // =========================================================================
+  function initManualTicket(selectedSym = null) {
+    const symSel = document.getElementById('manSymbol');
+    symSel.innerHTML = state.quotes.map((q) => `<option value="${q.symbol}">[${SESSION_META[q.session].short}] ${q.symbol} ${q.name} (${q.currency === 'USD' ? '$' : ''}${q.price})</option>`).join('');
+    if (selectedSym) symSel.value = selectedSym;
+    syncManualTypes();
+  }
+
+  function syncManualTypes() {
+    const q = state.quotes.find((x) => x.symbol === document.getElementById('manSymbol').value) || state.quotes[0];
+    document.getElementById('manType').innerHTML = q.allowedTypes.map((t) => `<option value="${t}">${TYPE_LABELS[t]}</option>`).join('');
+    document.getElementById('manQty').value = q.lotSize || 1;
+    updateManualPreview();
+  }
+
+  function updateManualPreview() {
+    const q = state.quotes.find((x) => x.symbol === document.getElementById('manSymbol').value) || state.quotes[0];
+    const type = document.getElementById('manType').value;
+    const side = document.getElementById('manSide').value;
+    const qty = Math.max(1, Number(document.getElementById('manQty').value) || q.lotSize || 1);
+    const costs = calculateOrderCosts({ instrumentType: type, action: 'open', side, price: q.price, qty, usdTwd: state.macro.usdTwd, config: state.feeConfig });
+    const outflow = costs.marginRequiredTWD + costs.totalCostTWD;
+    const enough = outflow <= state.cashTWD;
+    document.getElementById('manCostPreview').innerHTML = `
+      <div>標的真實報價：<b>${q.currency === 'USD' ? '$' : ''}${q.price.toLocaleString()}${q.currency === 'PTS' ? ' 點' : ''}</b>（匯率 ${state.macro.usdTwd}）</div>
+      <div>名目價值：<b>${fmtTWD(costs.notionalTWD)}</b>｜所需保證金/價金：<b>${fmtTWD(costs.marginRequiredTWD)}</b></div>
+      <div>真實費稅試算：<b>${costs.breakdown}</b></div>
+      <div class="${enough ? 'text-[var(--foreground)]' : 'tw-down font-bold'}">合計扣款：<b>${fmtTWD(outflow)}</b>（目前可用現金 ${fmtTWD(state.cashTWD)}${enough ? ' ✓' : ' — 資金不足！'}）</div>`;
+  }
+
+  // Real Settlement Modal
+  const settleModal = document.getElementById('settleModal');
+  function openSettleModal() {
+    document.getElementById('settleDateInput').value = state.currentDate;
+    document.getElementById('settleSessionInput').value = state.currentSession;
+    document.getElementById('settleTaiexInput').value = state.macro.taiex;
+    document.getElementById('settleFxInput').value = state.macro.usdTwd;
+
+    const heldSyms = new Set(state.positions.map((p) => p.symbol));
+    const coreSyms = ['2330', '0050', 'MXF', 'NVDA', 'AAPL', 'SPY'];
+    const targetQuotes = state.quotes.filter((q) => heldSyms.has(q.symbol) || coreSyms.includes(q.symbol));
+
+    document.getElementById('settleQuotesInputs').innerHTML = targetQuotes.map((q) => `
+      <label class="flex items-center justify-between gap-2 p-2 bg-[var(--background)] border border-[var(--border)]">
+        <span class="truncate"><b>${q.symbol}</b> ${q.name}${heldSyms.has(q.symbol) ? ' ★持倉' : ''}</span>
+        <input data-settle-sym="${q.symbol}" type="number" step="any" value="${q.price}" class="w-24 px-1.5 py-1 bg-[var(--card)] border border-[var(--border)] text-right tabular" />
+      </label>`).join('');
+
+    settleModal.classList.remove('hidden'); settleModal.classList.add('flex');
+  }
+
+  document.getElementById('settleModalBtn').addEventListener('click', openSettleModal);
+  document.getElementById('closeSettleBtn').addEventListener('click', () => { settleModal.classList.add('hidden'); settleModal.classList.remove('flex'); });
+  document.getElementById('cancelSettleBtn').addEventListener('click', () => { settleModal.classList.add('hidden'); settleModal.classList.remove('flex'); });
+  document.getElementById('confirmSettleBtn').addEventListener('click', () => {
+    const date = document.getElementById('settleDateInput').value || state.currentDate;
+    const session = document.getElementById('settleSessionInput').value;
+    const taiex = Number(document.getElementById('settleTaiexInput').value);
+    const usdTwd = Number(document.getElementById('settleFxInput').value);
+    const quoteUpdates = {};
+    document.querySelectorAll('[data-settle-sym]').forEach((inp) => {
+      quoteUpdates[inp.dataset.settleSym] = Number(inp.value);
+    });
+    const s = settleWithRealQuotes(state, { date, session, quoteUpdates, macroUpdates: { taiex, usdTwd } });
+    activeMarketFilter = session;
+    syncMarketFilterButtons();
+    speechText = `已完成 ${date} ${SESSION_META[session].short}真實結算！總資產 ${fmtTWD(s.totalEquityTWD)}`;
+    saveState();
+    async function syncFromCloud(silent = true) {
+    const btn = document.getElementById("syncCloudBtn");
+    const sources = ["./data/ledger.json", "/api/state"];
+    for (const url of sources) {
+      try {
+        const res = await fetch(url + "?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) continue;
+        const json = await res.json();
+        const remote = json.state || json;
+        if (remote && remote.version === 2 && Array.isArray(remote.quotes)) {
+          state = remote;
+          saveState();
+          activeMarketFilter = state.currentSession || "tw";
+          initManualTicket();
+          syncMarketFilterButtons();
+          if (state.lastAutoRunAt) {
+            speechText = "☁️ 已同步雲端自動排程帳本（最後執行：" + state.lastAutoRunAt + "）";
+          }
+          renderAll();
+          if (btn) btn.textContent = "☁️ 已同步雲端";
+          return true;
+        }
+      } catch {}
+    }
+    if (!silent && btn) btn.textContent = "☁️ 本機模式";
+    return false;
+  }
+  document.getElementById("syncCloudBtn")?.addEventListener("click", () => syncFromCloud(false));
+  syncFromCloud(true);
+
+  initManualTicket();
+    renderAll();
+    settleModal.classList.add('hidden'); settleModal.classList.remove('flex');
+  });
+
+  // Event Listeners
+  function triggerMimikyuAI(targetSymbol = null, sessionOverride = null) {
+    if (isAnalyzingAnim) return;
+    const sess = sessionOverride || state.currentSession;
+    isAnalyzingAnim = true;
+    speechText = '啟動五維 AI 分析：大盤趨勢、法人動向、技術指標、國際情勢、期權籌碼…';
+    renderAll();
+    setTimeout(() => {
+      isAnalyzingAnim = false;
+      const res = runMimikyuAI(state, sess, targetSymbol);
+      speechText = res.message;
+      saveState();
+      renderAll();
+    }, 650);
+  }
+
+  document.getElementById('runAiBtn').addEventListener('click', () => triggerMimikyuAI());
+  document.getElementById('switchTwBtn').addEventListener('click', () => {
+    state.currentSession = 'tw'; activeMarketFilter = 'tw'; syncMarketFilterButtons();
+    speechText = '切換至下午場・台股（現股 / ETF / 權證 / 融資融券 / 當沖）！';
+    saveState(); renderAll();
+  });
+  document.getElementById('switchNightBtn').addEventListener('click', () => {
+    state.currentSession = 'night'; activeMarketFilter = 'night'; syncMarketFilterButtons();
+    speechText = '切換至平日夜盤（大小台指期 / 台指選擇權 / 複委託美股）！';
+    saveState(); renderAll();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    state = createInitialState(); previewMoodOverride = null; activeMarketFilter = 'tw'; syncMarketFilterButtons();
+    speechText = '已重置回 NT$1,000,000 無持股起步！謎擬Q重新上工！';
+    saveState(); initManualTicket(); renderAll();
+  });
+
+  document.getElementById('toggleColorBtn').addEventListener('click', (e) => {
+    colorModeUS = !colorModeUS; document.body.classList.toggle('us-colors', colorModeUS);
+    e.target.textContent = colorModeUS ? '配色：美股綠漲' : '配色：台股紅漲'; renderAll();
+  });
+
+  document.querySelectorAll('[data-preview-mood]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const m = btn.dataset.previewMood;
+      previewMoodOverride = m === 'auto' ? null : m;
+      speechText = m === 'profit' ? '預覽模式：賺錢啦！謎擬Q跳起來灑金幣慶祝！✨' : m === 'loss' ? '預覽模式：賠錢流汗發抖中…檢查停損紀律！💦' : '已切換回真實帳面損益實況反應！';
+      renderAll();
+    });
+  });
+
+  function switchTab(tabId) {
+    activeTab = tabId;
+    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+    document.getElementById('tab-' + tabId).classList.remove('hidden');
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.classList.toggle('tab-active', b.dataset.tab === tabId);
+      b.classList.toggle('bg-[var(--card)]', b.dataset.tab !== tabId);
+    });
+    if (tabId === 'curve') drawEquityChart();
+    if (tabId === 'manual') updateManualPreview();
+  }
+  document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+  function syncMarketFilterButtons() {
+    document.querySelectorAll('.mkt-filter-btn').forEach((b) => {
+      const active = b.dataset.mktFilter === activeMarketFilter;
+      b.className = 'mkt-filter-btn pixel-btn px-2 py-1 font-mono ' + (active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--card)]');
+    });
+  }
+  document.querySelectorAll('.mkt-filter-btn').forEach((b) => b.addEventListener('click', () => { activeMarketFilter = b.dataset.mktFilter; syncMarketFilterButtons(); renderQuotesTable(); }));
+
+  document.querySelectorAll('.jr-filter-btn').forEach((b) => b.addEventListener('click', () => {
+    activeJournalFilter = b.dataset.jrFilter;
+    document.querySelectorAll('.jr-filter-btn').forEach((x) => { x.className = 'jr-filter-btn pixel-btn px-2 py-1 ' + (x.dataset.jrFilter === activeJournalFilter ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--card)]'); });
+    renderJournal();
+  }));
+
+  document.getElementById('quotesTableBody').addEventListener('click', (e) => {
+    const aiBtn = e.target.closest('.ai-sym-btn');
+    if (aiBtn) { const q = state.quotes.find((x) => x.symbol === aiBtn.dataset.aiSym); triggerMimikyuAI(aiBtn.dataset.aiSym, q?.session); return; }
+    const buyBtn = e.target.closest('.buy-sym-btn');
+    if (buyBtn) { initManualTicket(buyBtn.dataset.buySym); switchTab('manual'); }
+  });
+
+  document.getElementById('positionsContainer').addEventListener('click', (e) => {
+    const btn = e.target.closest('.close-pos-btn');
+    if (!btn) return;
+    const res = closePosition(state, btn.dataset.closePos, { rationale: '手動平倉結算並扣除真實手續費與交易稅。' });
+    if (res) {
+      recordEquityPoint(state, `${state.currentDate.slice(5)} 平倉`);
+      speechText = res.netPnlTWD >= 0 ? `平倉獲利 +NT$${res.netPnlTWD.toLocaleString()}！起飛慶祝！✨` : `平倉認損 NT$${res.netPnlTWD.toLocaleString()}，流汗檢討中…💦`;
+      saveState(); renderAll();
+    }
+  });
+
+  document.getElementById('manSymbol').addEventListener('change', syncManualTypes);
+  ['manType', 'manSide', 'manQty'].forEach((id) => document.getElementById(id).addEventListener('input', updateManualPreview));
+  document.getElementById('manSubmitBtn').addEventListener('click', () => {
+    const sym = document.getElementById('manSymbol').value;
+    const q = state.quotes.find((x) => x.symbol === sym);
+    const type = document.getElementById('manType').value;
+    const side = document.getElementById('manSide').value;
+    const qty = Number(document.getElementById('manQty').value);
+    const note = document.getElementById('manNote').value.trim();
+    const fb = document.getElementById('manFeedback');
+    try {
+      const report = buildFivePillarReport(state.quotes, state.macro, q.session, sym);
+      state.lastAnalysis = report;
+      openPosition(state, { symbol: sym, instrumentType: type, side, qty }, {
+        report,
+        conclusion: `手動委託(${TYPE_LABELS[type]})｜${side === 'long' ? '作多' : '作空'} ${sym} ${q.name} × ${qty}`,
+        rationale: (note ? `操盤手筆記：${note}｜` : '') + `已通過謎擬Q五維事前檢核（綜合評分 ${report.compositeScore}）：${report.pillars.technical.summary}`,
+      });
+      fb.textContent = `✓ 已成交 ${sym} × ${qty}！已寫入交易日記。`;
+      fb.className = 'text-xs font-mono tw-up font-bold';
+      speechText = `手動模擬單 ${sym} 成交！真實手續費與稅金已即時扣除。`;
+      saveState(); updateManualPreview(); renderAll();
+    } catch (err) {
+      fb.textContent = '✕ ' + err.message;
+      fb.className = 'text-xs font-mono tw-down font-bold';
+    }
+  });
+
+  const modal = document.getElementById('settingsModal');
+  document.getElementById('settingsBtn').addEventListener('click', () => {
+    document.getElementById('cfgTwDiscount').value = String(state.feeConfig.twBrokerDiscount);
+    document.getElementById('cfgUsMin').value = String(state.feeConfig.usSubBrokerMinUSD);
+    modal.classList.remove('hidden'); modal.classList.add('flex');
+  });
+  document.getElementById('closeSettingsBtn').addEventListener('click', () => { modal.classList.add('hidden'); modal.classList.remove('flex'); });
+  document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+    state.feeConfig.twBrokerDiscount = Number(document.getElementById('cfgTwDiscount').value);
+    state.feeConfig.usSubBrokerMinUSD = Number(document.getElementById('cfgUsMin').value);
+    saveState(); updateManualPreview(); modal.classList.add('hidden'); modal.classList.remove('flex');
+  });
+  document.getElementById('exportJsonBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `mimikyu-ledger-${state.currentDate}.json`; a.click();
+  });
+  document.getElementById('importJsonInput').addEventListener('change', (e) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const imported = JSON.parse(reader.result);
+        if (imported && imported.version === 2 && Array.isArray(imported.quotes)) {
+          state = imported; saveState(); initManualTicket(); renderAll();
+          modal.classList.add('hidden'); modal.classList.remove('flex');
+        }
+      } catch {}
+    };
+    reader.readAsText(file);
+  });
+
+  initManualTicket();
+  syncMarketFilterButtons();
+  renderAll();
+  requestAnimationFrame(renderRoomFrame);
+})();
+</script>
+</body>
+</html>
