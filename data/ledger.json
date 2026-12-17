@@ -1,10 +1,10 @@
 {
   "version": 2,
   "initialCapitalTWD": 1000000,
-  "cashTWD": 919438,
+  "cashTWD": 712856,
   "currentDate": "2026-12-17",
-  "currentSession": "night",
-  "settlementCount": 3,
+  "currentSession": "tw",
+  "settlementCount": 4,
   "feeConfig": {
     "twBrokerDiscount": 0.28,
     "twMinFeeBoardLot": 20,
@@ -19,18 +19,18 @@
     "usSecTafRate": 0.0000278
   },
   "macro": {
-    "taiex": 36867,
-    "taiexChangePct": -0.44,
-    "usdTwd": 33.08,
+    "taiex": 38267,
+    "taiexChangePct": 3.8,
+    "usdTwd": 33.1,
     "us10yYield": 4.89,
-    "vix": 23.8,
+    "vix": 22.1,
     "twFearGreed": 9.05,
     "putCallRatio": 86.4,
-    "foreignNetBillion": 0.6,
-    "trustNetBillion": 11.8,
-    "dealerNetBillion": -7.1,
+    "foreignNetBillion": -96.2,
+    "trustNetBillion": 195.1,
+    "dealerNetBillion": 37.4,
     "txfForeignOI": -41200,
-    "dataSource": "雲端即時真實報價 (2026-12-17 06:17 台北時間)"
+    "dataSource": "雲端即時真實報價 (2026-12-17 19:53 台北時間)"
   },
   "quotes": [
     {
@@ -47,11 +47,11 @@
       ],
       "defaultType": "tw_stock",
       "currency": "TWD",
-      "price": 2020,
-      "prevClose": 2000,
+      "price": 2090,
+      "prevClose": 2020,
       "lotSize": 100,
-      "rsi": 39.3,
-      "ma20": 2143,
+      "rsi": 42.7,
+      "ma20": 2142.5,
       "institutionalNetM": -14250
     },
     {
@@ -67,11 +67,11 @@
       ],
       "defaultType": "tw_etf",
       "currency": "TWD",
-      "price": 86.5,
-      "prevClose": 87.05,
+      "price": 89.95,
+      "prevClose": 86.5,
       "lotSize": 1000,
-      "rsi": 40.6,
-      "ma20": 91.87,
+      "rsi": 46,
+      "ma20": 91.48,
       "institutionalNetM": -4820
     },
     {
@@ -86,11 +86,11 @@
       ],
       "defaultType": "tw_etf",
       "currency": "TWD",
-      "price": 22,
-      "prevClose": 22.23,
+      "price": 23.74,
+      "prevClose": 22,
       "lotSize": 500,
-      "rsi": 41.9,
-      "ma20": 25.02,
+      "rsi": 45.1,
+      "ma20": 24.73,
       "institutionalNetM": -1260
     },
     {
@@ -104,11 +104,11 @@
       ],
       "defaultType": "tw_etf",
       "currency": "TWD",
-      "price": 24.82,
-      "prevClose": 26.5,
+      "price": 25.57,
+      "prevClose": 24.82,
       "lotSize": 1000,
-      "rsi": 31.2,
-      "ma20": 27.99,
+      "rsi": 23.4,
+      "ma20": 27.55,
       "institutionalNetM": 840
     },
     {
@@ -125,11 +125,11 @@
       ],
       "defaultType": "tw_stock",
       "currency": "TWD",
-      "price": 3510,
-      "prevClose": 3355,
+      "price": 3610,
+      "prevClose": 3510,
       "lotSize": 50,
-      "rsi": 45.3,
-      "ma20": 3723,
+      "rsi": 48.4,
+      "ma20": 3717.5,
       "institutionalNetM": -1950
     },
     {
@@ -146,11 +146,11 @@
       ],
       "defaultType": "tw_stock",
       "currency": "TWD",
-      "price": 212,
-      "prevClose": 206,
+      "price": 216,
+      "prevClose": 212,
       "lotSize": 1000,
-      "rsi": 46.2,
-      "ma20": 216.32,
+      "rsi": 47.5,
+      "ma20": 216.1,
       "institutionalNetM": 3120
     },
     {
@@ -167,11 +167,11 @@
       ],
       "defaultType": "tw_stock",
       "currency": "TWD",
-      "price": 971,
-      "prevClose": 919,
+      "price": 1035,
+      "prevClose": 971,
       "lotSize": 200,
-      "rsi": 37,
-      "ma20": 1059.5,
+      "rsi": 42.9,
+      "ma20": 1061.25,
       "institutionalNetM": -680
     },
     {
@@ -185,8 +185,8 @@
       ],
       "defaultType": "tw_warrant",
       "currency": "TWD",
-      "price": 2.5,
-      "prevClose": 2.38,
+      "price": 2.95,
+      "prevClose": 2.5,
       "lotSize": 10000,
       "rsi": 34,
       "ma20": 2.95,
@@ -205,8 +205,8 @@
       ],
       "defaultType": "tw_warrant",
       "currency": "TWD",
-      "price": 1.79,
-      "prevClose": 1.88,
+      "price": 1.49,
+      "prevClose": 1.79,
       "lotSize": 10000,
       "rsi": 66.5,
       "ma20": 1.54,
@@ -225,11 +225,11 @@
       ],
       "defaultType": "tw_mxf",
       "currency": "PTS",
-      "price": 36867,
-      "prevClose": 37028.17,
+      "price": 38267,
+      "prevClose": 36866.52,
       "lotSize": 1,
-      "rsi": 40.9,
-      "ma20": 39024,
+      "rsi": 45.8,
+      "ma20": 38850,
       "pointValueTWD": 50,
       "institutionalNetM": -8400
     },
@@ -244,11 +244,11 @@
       ],
       "defaultType": "tw_txf",
       "currency": "PTS",
-      "price": 36867,
-      "prevClose": 37028.17,
+      "price": 38267,
+      "prevClose": 36866.52,
       "lotSize": 1,
-      "rsi": 40.9,
-      "ma20": 39024,
+      "rsi": 45.8,
+      "ma20": 38850,
       "pointValueTWD": 200,
       "institutionalNetM": -8400
     },
@@ -263,8 +263,8 @@
       ],
       "defaultType": "tw_txo",
       "currency": "PTS",
-      "price": 263,
-      "prevClose": 270,
+      "price": 323,
+      "prevClose": 263,
       "lotSize": 1,
       "rsi": 30.2,
       "ma20": 390,
@@ -282,8 +282,8 @@
       ],
       "defaultType": "tw_txo",
       "currency": "PTS",
-      "price": 281,
-      "prevClose": 274,
+      "price": 217,
+      "prevClose": 281,
       "lotSize": 1,
       "rsi": 68.4,
       "ma20": 195,
@@ -403,10 +403,103 @@
       "openedDate": "2026-12-16",
       "openedSession": "night",
       "liquidationPrice": null
+    },
+    {
+      "id": "pos-1797508380907-3388",
+      "symbol": "042330",
+      "name": "台積電元大66購01",
+      "session": "tw",
+      "instrumentType": "tw_warrant",
+      "side": "long",
+      "qty": 70000,
+      "leverage": 1,
+      "currency": "TWD",
+      "pointValueTWD": 1,
+      "entryPrice": 2.95,
+      "entryUsdTwd": 33.1,
+      "notionalTWD": 206500,
+      "marginLockedTWD": 206500,
+      "openFeeTWD": 82,
+      "openTaxTWD": 0,
+      "carryCostTWD": 0,
+      "openedDate": "2026-12-17",
+      "openedSession": "tw",
+      "liquidationPrice": null
     }
   ],
   "closedTrades": [],
   "journal": [
+    {
+      "id": "jr-1797508380908-7805",
+      "timestamp": "2026-12-17 台股",
+      "date": "2026-12-17",
+      "session": "tw",
+      "action": "OPEN",
+      "symbol": "042330",
+      "name": "台積電元大66購01",
+      "instrumentType": "tw_warrant",
+      "side": "long",
+      "qty": 70000,
+      "price": 2.95,
+      "currency": "TWD",
+      "feeTWD": 82,
+      "taxTWD": 0,
+      "costBreakdown": "手續費 NT$82",
+      "realizedPnlTWD": null,
+      "equityAfterTWD": 929856,
+      "conclusion": "台股權證｜作多買進 042330 台積電元大66購01 × 70000",
+      "rationale": "五維分析綜合評分 59（偏多共振）：042330 台積電元大66購01 RSI(14)=34，現價距 20日均線 +0.0%（進入超賣反彈觀察區）。 結合法人動向與國際情勢，單筆嚴控於總資金 25% 內並預設 -5% 停損／+8% 停利。",
+      "report": {
+        "candidate": {
+          "symbol": "042330",
+          "yahooSymbol": null,
+          "name": "台積電元大66購01",
+          "session": "tw",
+          "category": "認購權證",
+          "allowedTypes": [
+            "tw_warrant"
+          ],
+          "defaultType": "tw_warrant",
+          "currency": "TWD",
+          "price": 2.95,
+          "prevClose": 2.5,
+          "lotSize": 10000,
+          "rsi": 34,
+          "ma20": 2.95,
+          "underlying": "2330",
+          "effectiveLeverage": 5.2,
+          "institutionalNetM": 120
+        },
+        "compositeScore": 59,
+        "pillars": {
+          "marketTrend": {
+            "label": "大盤趨勢",
+            "score": 82,
+            "summary": "加權指數站穩 38,267 點（+3.8%），多頭動能延續。"
+          },
+          "institutional": {
+            "label": "法人動向",
+            "score": 100,
+            "summary": "三大法人合計 +136.3 億（外資 -96.2億、投信 +195.1億），外資台指期未平倉淨口數 -41,200 口。"
+          },
+          "technical": {
+            "label": "技術指標",
+            "score": 62,
+            "summary": "042330 台積電元大66購01 RSI(14)=34，現價距 20日均線 +0.0%（進入超賣反彈觀察區）。"
+          },
+          "globalMacro": {
+            "label": "國際情勢",
+            "score": -34,
+            "summary": "美元/台幣 33.1、美債10Y殖利率 4.89%、VIX 恐慌指數 22.1（避險波動偏高）。"
+          },
+          "marketSentiment": {
+            "label": "情緒與期權籌碼",
+            "score": 5,
+            "summary": "台灣恐懼貪婪指數 9.05（極度恐懼）、台指選擇權 P/C Ratio 86.4%、期現貨價差 +0 點。"
+          }
+        }
+      }
+    },
     {
       "id": "jr-1797459459334-9672",
       "timestamp": "2026-12-17 夜盤",
@@ -663,58 +756,69 @@
       "cashTWD": 919438,
       "unrealizedPnlTWD": 0,
       "drawdownPct": -0.01
+    },
+    {
+      "label": "12-17 台股結算",
+      "date": "2026-12-17",
+      "session": "tw",
+      "equityTWD": 929856,
+      "cashTWD": 712856,
+      "unrealizedPnlTWD": -70000,
+      "drawdownPct": -7.01
     }
   ],
   "totals": {
-    "totalFeesTWD": 25,
+    "totalFeesTWD": 107,
     "totalTaxesTWD": 37,
     "totalCarryCostTWD": 0,
     "realizedPnlTWD": 0,
     "passCount": 2,
     "peakEquityTWD": 1000000,
-    "maxDrawdownPct": 0.01
+    "maxDrawdownPct": 7.01
   },
   "lastMood": "loss",
   "lastAnalysis": {
     "candidate": {
-      "symbol": "NVDA",
-      "yahooSymbol": "NVDA",
-      "name": "NVIDIA 輝達",
-      "session": "night",
-      "category": "複委託美股",
+      "symbol": "042330",
+      "yahooSymbol": null,
+      "name": "台積電元大66購01",
+      "session": "tw",
+      "category": "認購權證",
       "allowedTypes": [
-        "us_stock"
+        "tw_warrant"
       ],
-      "defaultType": "us_stock",
-      "currency": "USD",
-      "price": 123.28,
-      "prevClose": 119.22,
-      "lotSize": 10,
-      "rsi": 27.8,
-      "ma20": 140.29,
-      "institutionalNetM": -5200
+      "defaultType": "tw_warrant",
+      "currency": "TWD",
+      "price": 2.95,
+      "prevClose": 2.5,
+      "lotSize": 10000,
+      "rsi": 34,
+      "ma20": 2.95,
+      "underlying": "2330",
+      "effectiveLeverage": 5.2,
+      "institutionalNetM": 120
     },
-    "compositeScore": -5,
+    "compositeScore": 59,
     "pillars": {
       "marketTrend": {
         "label": "大盤趨勢",
-        "score": 6,
-        "summary": "加權指數於 36,867 點（-0.44%）區間震盪整理。"
+        "score": 82,
+        "summary": "加權指數站穩 38,267 點（+3.8%），多頭動能延續。"
       },
       "institutional": {
         "label": "法人動向",
-        "score": -27,
-        "summary": "三大法人合計 +5.3 億（外資 +0.6億、投信 +11.8億），外資台指期未平倉淨口數 -41,200 口。"
+        "score": 100,
+        "summary": "三大法人合計 +136.3 億（外資 -96.2億、投信 +195.1億），外資台指期未平倉淨口數 -41,200 口。"
       },
       "technical": {
         "label": "技術指標",
-        "score": 33,
-        "summary": "NVDA NVIDIA 輝達 RSI(14)=27.8，現價距 20日均線 -12.1%（進入超賣反彈觀察區）。"
+        "score": 62,
+        "summary": "042330 台積電元大66購01 RSI(14)=34，現價距 20日均線 +0.0%（進入超賣反彈觀察區）。"
       },
       "globalMacro": {
         "label": "國際情勢",
-        "score": -40,
-        "summary": "美元/台幣 33.08、美債10Y殖利率 4.89%、VIX 恐慌指數 23.8（避險波動偏高）。"
+        "score": -34,
+        "summary": "美元/台幣 33.1、美債10Y殖利率 4.89%、VIX 恐慌指數 22.1（避險波動偏高）。"
       },
       "marketSentiment": {
         "label": "情緒與期權籌碼",
@@ -723,5 +827,5 @@
       }
     }
   },
-  "lastAutoRunAt": "2026-12-17 06:17:39 台北時間"
+  "lastAutoRunAt": "2026-12-17 19:53:00 台北時間"
 }
